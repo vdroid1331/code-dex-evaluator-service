@@ -49,7 +49,7 @@ async function runCpp(code: string, inputTestCase: string) {
             res(decodedStream);
         });
     });
-
+    
     // remove the container when done with it
     await cppDockerContainer.remove();
     return response;

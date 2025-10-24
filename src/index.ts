@@ -14,17 +14,17 @@ app.use(bodyParser.urlencoded());
 app.use(bodyParser.json());
 app.use(bodyParser.text());
 
-app.use("/api", apiRouter);
-app.use("/ui", bullBoardAdapter.getRouter());
+app.use('/api', apiRouter);
+app.use('/ui', bullBoardAdapter.getRouter());
 
 app.listen(serverConfig.PORT, () => {
   console.log(`Server started at *:${serverConfig.PORT}`);
-  console.log(
-    `BullBoard dashboard running on: http://localhost:${serverConfig.PORT}/ui`
-  );
-  SampleWorker("SampleQueue");
+  console.log(`BullBoard dashboard running on: http://localhost:${serverConfig.PORT}/ui`);
+  
+  SampleWorker('SampleQueue');
   SubmissionWorker(SUBMISSION_QUEUE);
 
+  
 //   const userCode = `
   
 //     class Solution {
@@ -58,14 +58,15 @@ app.listen(serverConfig.PORT, () => {
 //   `;
 
 // const inputCase = `10
-
 // `;
+
 // submissionQueueProducer({"1234": {
 //   language: "CPP",
 //   inputCase,
 //   code
 // }});
 
-
+  
 //   runCpp(code, inputCase);
+
 });
