@@ -1,10 +1,9 @@
+import { EVALUATION_JOB, EvaluationJobData } from "codedex-shared/contracts";
+
 import evaluationQueue from "../queues/evaluationQueue";
-import { ExecutionResponse } from "../types/CodeExecutorStrategy";
 
-export type EvaluationPayload = ExecutionResponse & { submissionId: string, userId: string };
-
-export default async function(payload: EvaluationPayload) {
-    await evaluationQueue.add("EvaluationJob", payload, {
+export default async function(payload: EvaluationJobData) {
+    await evaluationQueue.add(EVALUATION_JOB, payload, {
         jobId: payload.submissionId, // a repeated result for the same submission is ignored
         attempts: 5,
         backoff: { type: "exponential", delay: 1000 },

@@ -1,8 +1,9 @@
-import CodeExecutorStrategy, { ExecutionResponse, OnProgress, Verdict } from "../types/CodeExecutorStrategy";
-import { TestCase } from "../types/submissionPayload";
+import { SolutionPosition, TestCase, Verdict } from "codedex-shared/contracts";
+
+import CodeExecutorStrategy, { ExecutionResponse, OnProgress } from "../types/CodeExecutorStrategy";
 import isCorrect from "../utils/checker";
 import { COMPILE_TIMEOUT_MS, MAX_MESSAGE_LENGTH, RUN_MEMORY_BYTES, RUN_TIMEOUT_MS } from "../utils/constants";
-import toSolutionLines, { SolutionPosition } from "../utils/sourceLines";
+import toSolutionLines from "../utils/sourceLines";
 import ensureImage from "./pullImage";
 import Sandbox, { CommandResult } from "./sandbox";
 

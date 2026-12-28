@@ -1,10 +1,4 @@
-/** Where the user's solution is in the source file. The driver code is around it. */
-export type SolutionPosition = {
-    /** Lines before the solution */
-    offset: number,
-    /** Lines in the solution */
-    count: number
-};
+import { SolutionPosition } from "codedex-shared/contracts";
 
 /**
  * Rewrites compiler errors and stack traces so that lines are numbered as in the

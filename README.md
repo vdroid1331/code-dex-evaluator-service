@@ -22,6 +22,6 @@ No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user
 
 ## Adding a language
 
-Extend `BaseExecutor` with an image, a file name and the compile and run commands, then add it to `ExecutorFactory`. Also add it to `LANGUAGES` in the submission service and to the problem model.
+Extend `BaseExecutor` with an image, a file name and the compile and run commands, then add it to `ExecutorFactory`. Also add it to `LANGUAGES` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and see `scripts/leetcode/README.md` in the problem service for its driver code.
 
 In Java, a problem's driver code has to put `main` in a class named `Main`.

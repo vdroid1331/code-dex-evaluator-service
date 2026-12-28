@@ -2,11 +2,6 @@ export const PYTHON_IMAGE = "python:3.12-slim";
 export const JAVA_IMAGE = "eclipse-temurin:21-jdk";
 export const CPP_IMAGE = "gcc:14";
 
-export const SUBMISSION_QUEUE = "SubmissionQueue";
-
-// Redis pub/sub channel for live progress. The socket service subscribes to it.
-export const PROGRESS_CHANNEL = "submission:progress";
-
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
 

@@ -1,20 +1,22 @@
+import { SubmissionJobData, submissionJobSchema } from "codedex-shared/contracts";
+
+import logger from "../config/logger";
 import evaluationQueueProducer from "../producers/evaluationQueueProducer";
 import publishProgress from "../producers/progressPublisher";
 import { IJob } from "../types/bullMqJobDefinition";
-import { SubmissionPayload, submissionPayloadSchema } from "../types/submissionPayload";
 import createExecutor from "../utils/ExecutorFactory";
 
 export default class SubmissionJob implements IJob {
     name: string;
-    payload: SubmissionPayload;
+    payload: SubmissionJobData;
     constructor(payload: unknown) {
-        this.payload = submissionPayloadSchema.parse(payload);
+        this.payload = submissionJobSchema.parse(payload);
         this.name = this.constructor.name;
     }
 
     /** Throws only when the judge itself fails, so that BullMQ retries the job. */
     handle = async () => {
-        const { submissionId, userId, language, code, testCases, solutionPosition } = this.payload;
+        const { submissionId, userId, language, code, testCases, solutionPosition, requestId } = this.payload;
 
         const result = await createExecutor(language).execute(
             code,
@@ -23,16 +25,17 @@ export default class SubmissionJob implements IJob {
             solutionPosition
         );
 
-        await evaluationQueueProducer({ submissionId, userId, ...result });
-        console.log(`Submission ${submissionId}: ${result.verdict} (${result.passed}/${result.total})`);
+        await evaluationQueueProducer({ submissionId, userId, requestId, ...result });
+        logger.info({ submissionId, language, verdict: result.verdict, passed: result.passed, total: result.total, timeMs: result.timeMs }, "judged");
     };
 
     /** Called once there are no retries left. */
     failed = async () => {
-        const { submissionId, userId, testCases } = this.payload;
+        const { submissionId, userId, testCases, requestId } = this.payload;
         await evaluationQueueProducer({
             submissionId,
             userId,
+            requestId,
             verdict: "IE",
             passed: 0,
             total: testCases.length,

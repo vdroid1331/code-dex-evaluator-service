@@ -1,8 +1,4 @@
-import { SolutionPosition } from "../utils/sourceLines";
-import { TestCase } from "./submissionPayload";
-
-// Keep in sync with the Submission model in codedex-submission-service
-export type Verdict = "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "IE";
+import { Progress, SolutionPosition, TestCase, Verdict } from "codedex-shared/contracts";
 
 export type ExecutionResponse = {
     verdict: Verdict,
@@ -11,8 +7,6 @@ export type ExecutionResponse = {
     timeMs: number, // slowest test, including the overhead of starting the process
     message: string
 };
-
-export type Progress = { stage: "compiling" } | { stage: "running", test: number, total: number };
 
 export type OnProgress = (progress: Progress) => void;
 

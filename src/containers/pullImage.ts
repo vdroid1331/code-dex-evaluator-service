@@ -1,3 +1,4 @@
+import logger from "../config/logger";
 import docker from "./dockerClient";
 
 const ready = new Map<string, Promise<void>>();
@@ -10,12 +11,12 @@ async function pullIfMissing(imageName: string) : Promise<void> {
         if((error as { statusCode?: number }).statusCode !== 404) throw error;
     }
 
-    console.log(`Pulling ${imageName}`);
+    logger.info(`Pulling ${imageName}`);
     const stream = await docker.pull(imageName);
     await new Promise<void>((res, rej) => {
         docker.modem.followProgress(stream, (err: Error | null) => err ? rej(err) : res());
     });
-    console.log(`Pulled ${imageName}`);
+    logger.info(`Pulled ${imageName}`);
 }
 
 /** Pulls an image at most once per process. A failed pull is tried again on the next call. */
