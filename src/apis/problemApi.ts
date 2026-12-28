@@ -1,5 +1,5 @@
-import { INTERNAL_KEY_HEADER, JudgingData, judgingDataSchema, REQUEST_ID_HEADER } from "codedex-shared/contracts";
-import { currentRequestId } from "codedex-shared/server";
+import { JudgingData, judgingDataSchema, REQUEST_ID_HEADER } from "codedex-shared/contracts";
+import { currentRequestId, serviceTokenHeader } from "codedex-shared/server";
 
 import serverConfig from "../config/serverConfig";
 import LatestCache from "../utils/latestCache";
@@ -10,7 +10,7 @@ async function request(problemId: string) : Promise<JudgingData> {
     const url = `${serverConfig.PROBLEM_ADMIN_SERVICE_URL}/internal/problems/${encodeURIComponent(problemId)}/judging`;
     const requestId = currentRequestId();
     const response = await fetch(url, {
-        headers: { [INTERNAL_KEY_HEADER]: serverConfig.INTERNAL_API_KEY, ...(requestId && { [REQUEST_ID_HEADER]: requestId }) },
+        headers: { ...await serviceTokenHeader(serverConfig.INTERNAL_API_KEY, 'problem'), ...(requestId && { [REQUEST_ID_HEADER]: requestId }) },
         signal: AbortSignal.timeout(10000),
     });
     if(!response.ok) throw new Error(`The problem service answered ${response.status} for the tests of ${problemId}`);
