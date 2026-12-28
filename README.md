@@ -2,6 +2,18 @@
 
 Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`.
 
+[codedex-infra](https://github.com/vdroid1331/codedex-infra) explains how to run it with the other services.
+
+## Run it
+
+You need Node.js 24, Redis and Docker.
+
+    npm install
+    cp .env.example .env
+    npm run dev
+
+`npm test` and `npm run lint` check the code. http://localhost:3002/ui shows the queues, and `GET /health` tells whether Redis and Docker can be reached.
+
 ## Verdicts
 
 | Verdict | When |
