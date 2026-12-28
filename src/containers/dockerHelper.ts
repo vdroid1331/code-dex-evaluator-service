@@ -1,37 +1,38 @@
 import DockerStreamOutput from "../types/dockerStreamOutput";
 import { DOCKER_STREAM_HEADER_SIZE } from "../utils/constants";
 
+/**
+ * Without a TTY, docker sends stdout and stderr over one stream as frames:
+ *   byte 0     stream type (1 = stdout, 2 = stderr)
+ *   bytes 1-3  unused
+ *   bytes 4-7  payload length, big-endian uint32
+ *   then the payload itself
+ */
+export default function decodeDockerStream(buffer: Buffer) : DockerStreamOutput {
+    // Collected as bytes and decoded at the end, because a multi-byte
+    // character can be split across two frames
+    const stdout: Buffer[] = [];
+    const stderr: Buffer[] = [];
+    let offset = 0;
 
-
-export default function decodeDockerStream(buffer: Buffer) : DockerStreamOutput{
-    let offset = 0; // This variable keeps track of the current position in the buffer while parsing
-
-    // The output that will store the accumulated stdout and stderr output as strings
-    const output: DockerStreamOutput = { stdout: '' , stderr: ''}; 
-
-    // Loop until offset reaches end of the buffer
-    while(offset < buffer.length) {
-
-        // channel is read from buffer and has value of type of stream
+    // A killed container can leave an incomplete frame at the end
+    while(offset + DOCKER_STREAM_HEADER_SIZE <= buffer.length) {
         const typeOfStream = buffer[offset];
-
-        // This length variable hold the length of the value 
-        // We will read this variable on an offset of 4 bytes from the start of the chunk
-        const length = buffer.readUint32BE(offset + 4);
-
-        // as now we have read the header, we can move forward to the value of the chunk
+        const length = buffer.readUInt32BE(offset + 4);
         offset += DOCKER_STREAM_HEADER_SIZE;
 
+        const payload = buffer.subarray(offset, offset + length);
         if(typeOfStream === 1) {
-            // stdout stream
-            output.stdout += buffer.toString('utf-8', offset, offset + length);
+            stdout.push(payload);
         } else if(typeOfStream === 2) {
-            // stderr stream
-            output.stderr += buffer.toString('utf-8', offset, offset + length);
+            stderr.push(payload);
         }
 
-        offset += length; // move offset to next chunk
+        offset += length;
     }
 
-    return output;
+    return {
+        stdout: Buffer.concat(stdout).toString("utf-8"),
+        stderr: Buffer.concat(stderr).toString("utf-8"),
+    };
 }

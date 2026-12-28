@@ -3,8 +3,9 @@ import express, { Express } from "express";
 
 import bullBoardAdapter from "./config/bullBoardConfig";
 import serverConfig from "./config/serverConfig";
+import ensureImage from "./containers/pullImage";
 import apiRouter from "./routes";
-import { SUBMISSION_QUEUE } from "./utils/constants";
+import { CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, SUBMISSION_QUEUE } from "./utils/constants";
 import SampleWorker from "./workers/SampleWorker";
 import SubmissionWorker from "./workers/SubmissionWorker";
 
@@ -24,49 +25,8 @@ app.listen(serverConfig.PORT, () => {
   SampleWorker('SampleQueue');
   SubmissionWorker(SUBMISSION_QUEUE);
 
-  
-//   const userCode = `
-  
-//     class Solution {
-//       public:
-//       vector<int> permute() {
-//           vector<int> v;
-//           v.push_back(10);
-//           return v;
-//       }
-//     };
-//   `;
-
-//   const code = `
-//   #include<iostream>
-//   #include<vector>
-//   #include<stdio.h>
-//   using namespace std;
-  
-//   ${userCode}
-
-//   int main() {
-
-//     Solution s;
-//     vector<int> result = s.permute();
-//     for(int x : result) {
-//       cout<<x<<" ";
-//     }
-//     cout<<endl;
-//     return 0;
-//   }
-//   `;
-
-// const inputCase = `10
-// `;
-
-// submissionQueueProducer({"1234": {
-//   language: "CPP",
-//   inputCase,
-//   code
-// }});
-
-  
-//   runCpp(code, inputCase);
-
+  // Pull images now, so that the first submission in each language doesn't have to wait
+  for(const image of [CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE]) {
+    ensureImage(image).catch(error => console.log(`Could not pull ${image}`, error));
+  }
 });

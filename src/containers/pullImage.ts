@@ -1,17 +1,32 @@
-import Docker from 'dockerode';
+import docker from "./dockerClient";
 
-export default async function pullImage(imageName: string) {
+const ready = new Map<string, Promise<void>>();
+
+async function pullIfMissing(imageName: string) : Promise<void> {
     try {
-        const docker = new Docker();
-        return new Promise((res, rej) => {
-            docker.pull(imageName, (err: Error, stream: NodeJS.ReadableStream) => {
-                if(err) throw err;
-                docker.modem.followProgress(stream, (err, response) => err ? rej(err) : res(response), (event) => {
-                    console.log(event.status);
-                });
-            });
-        });
+        await docker.getImage(imageName).inspect();
+        return;
     } catch (error) {
-        console.log(error);
+        if((error as { statusCode?: number }).statusCode !== 404) throw error;
     }
+
+    console.log(`Pulling ${imageName}`);
+    const stream = await docker.pull(imageName);
+    await new Promise<void>((res, rej) => {
+        docker.modem.followProgress(stream, (err: Error | null) => err ? rej(err) : res());
+    });
+    console.log(`Pulled ${imageName}`);
+}
+
+/** Pulls an image at most once per process. A failed pull is tried again on the next call. */
+export default function ensureImage(imageName: string) : Promise<void> {
+    let pending = ready.get(imageName);
+    if(!pending) {
+        pending = pullIfMissing(imageName).catch(error => {
+            ready.delete(imageName);
+            throw error;
+        });
+        ready.set(imageName, pending);
+    }
+    return pending;
 }

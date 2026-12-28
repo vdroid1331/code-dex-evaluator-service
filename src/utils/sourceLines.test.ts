@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import toSolutionLines from "./sourceLines";
+
+const position = { offset: 10, count: 5 }; // the solution is on lines 11 to 15
+
+test("C++ errors and the code they show", () => {
+    const text = "main.cpp: In member function 'int Solution::f()':\nmain.cpp:13:9: error: 'x' was not declared\n   13 |  return x;\n      |         ^\n";
+    assert.equal(
+        toSolutionLines(text, "main.cpp", "solution.cpp", position),
+        "solution.cpp: In member function 'int Solution::f()':\nsolution.cpp:3:9: error: 'x' was not declared\n    3 |  return x;\n      |         ^\n"
+    );
+});
+
+test("Java errors and stack traces", () => {
+    assert.equal(toSolutionLines("Main.java:11: error: ';' expected", "Main.java", "Solution.java", position), "Solution.java:1: error: ';' expected");
+    assert.equal(
+        toSolutionLines("Exception in thread \"main\" E\n\tat java.base/A.b(A.java:12)\n\tat Solution.f(Main.java:15)\n\tat Main.main(Main.java:40)\n", "Main.java", "Solution.java", position),
+        "Exception in thread \"main\" E\n\tat java.base/A.b(A.java:12)\n\tat Solution.f(Solution.java:5)\n"
+    );
+});
+
+test("Python stack traces without the driver's frames", () => {
+    const text = "Traceback (most recent call last):\n  File \"/sandbox/main.py\", line 42, in <module>\n    _answer = Solution().f(*_args)\n              ^^^^^^^\n  File \"/sandbox/main.py\", line 13, in f\n    return a[9]\n           ~^^^\nIndexError: list index out of range\n";
+    assert.equal(
+        toSolutionLines(text, "main.py", "solution.py", position),
+        "Traceback (most recent call last):\n  File \"solution.py\", line 3, in f\n    return a[9]\n           ~^^^\nIndexError: list index out of range\n"
+    );
+});
+
+test("Python syntax errors that end up in the driver code", () => {
+    const text = "  File \"main.py\", line 17\n    def _line():\n    ^\nIndentationError: expected an indented block after 'if' statement on line 15\n";
+    assert.equal(toSolutionLines(text, "main.py", "solution.py", position), "IndentationError: expected an indented block after 'if' statement on line 5\n");
+});
+
+test("Python indentation errors", () => {
+    const fix = (text: string) => toSolutionLines(text, "main.py", "solution.py", position);
+    assert.equal(
+        fix("Sorry: IndentationError: expected an indented block after 'if' statement on line 15 (main.py, line 18)"),
+        "IndentationError: expected an indented block after 'if' statement on line 5"
+    );
+    assert.equal(fix("Sorry: IndentationError: unexpected indent (main.py, line 13)"), "IndentationError: unexpected indent (solution.py, line 3)");
+});
+
+test("lines outside the solution, and jobs without a position", () => {
+    assert.equal(toSolutionLines("main.cpp:10:1: error\nmain.cpp:16:1: error", "main.cpp", "solution.cpp", position), "driver code:1: error\ndriver code:1: error");
+    assert.equal(toSolutionLines("main.cpp:13:9: error", "main.cpp", "solution.cpp"), "main.cpp:13:9: error");
+});

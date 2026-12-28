@@ -1,23 +1,32 @@
-import Docker from "dockerode";
+import { COMPILE_MEMORY_BYTES } from "../utils/constants";
+import docker from "./dockerClient";
 
+export const SANDBOX_USER = 1000;
+export const SANDBOX_DIR = "/sandbox";
 
-async function createContainer(imageName: string, cmdExecutable: string[]) {
-    const docker = new Docker();
-
-    const container = await docker.createContainer({
+/**
+ * Creates the container that one submission runs in. It idles until commands
+ * are run inside it, and removes itself after `lifetimeSeconds` even if this
+ * process has crashed.
+ */
+export default function createContainer(imageName: string, lifetimeSeconds: number) {
+    return docker.createContainer({
         Image: imageName,
-        Cmd: cmdExecutable,
-        AttachStdin: true, // to enable input streams
-        AttachStdout: true, // to enable output streams
-        AttachStderr: true, // to enable error streams
+        Entrypoint: ["sleep", String(lifetimeSeconds)],
+        Cmd: [],
+        User: `${SANDBOX_USER}:${SANDBOX_USER}`,
+        Env: [`HOME=${SANDBOX_DIR}`],
         Tty: false,
         HostConfig: {
-            Memory: 1024 * 1024 * 256, // 256 MB
+            AutoRemove: true,
+            Init: true, // reaps processes the submission leaves behind
+            NetworkMode: "none",
+            Memory: COMPILE_MEMORY_BYTES, // lowered before the submission runs
+            MemorySwap: COMPILE_MEMORY_BYTES, // same as Memory, so there is no swap
+            NanoCpus: 1e9, // 1 CPU
+            PidsLimit: 64,
+            CapDrop: ["ALL"],
+            SecurityOpt: ["no-new-privileges"],
         },
-        OpenStdin: true // keep the input stream open even no interaction is there
     });
-
-    return container;
 }
-
-export default createContainer;

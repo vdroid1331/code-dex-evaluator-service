@@ -1,48 +1,43 @@
-import { Job } from "bullmq";
-
 import evaluationQueueProducer from "../producers/evaluationQueueProducer";
+import publishProgress from "../producers/progressPublisher";
 import { IJob } from "../types/bullMqJobDefinition";
-import { ExecutionResponse } from "../types/CodeExecutorStrategy";
-import { SubmissionPayload } from "../types/submissionPayload";
+import { SubmissionPayload, submissionPayloadSchema } from "../types/submissionPayload";
 import createExecutor from "../utils/ExecutorFactory";
+
 export default class SubmissionJob implements IJob {
     name: string;
-    payload: Record<string, SubmissionPayload>;
-    constructor(payload: Record<string, SubmissionPayload>) {
-        this.payload = payload;
+    payload: SubmissionPayload;
+    constructor(payload: unknown) {
+        this.payload = submissionPayloadSchema.parse(payload);
         this.name = this.constructor.name;
     }
 
-    handle = async (job?: Job) => {
-        console.log("Handler of the job called");
-        console.log(this.payload);
-        if(job) {
-            const key = Object.keys(this.payload)[0];
-            const codeLanguage = this.payload[key].language;
-            const code = this.payload[key].code;
-            const inputTestCase = this.payload[key].inputCase;
-            const outputTestCase = this.payload[key].outputCase;
-            const strategy = createExecutor(codeLanguage);
-            console.log(strategy);
-            if(strategy != null) {
-                const response : ExecutionResponse = await strategy.execute(code, inputTestCase, outputTestCase);
+    /** Throws only when the judge itself fails, so that BullMQ retries the job. */
+    handle = async () => {
+        const { submissionId, userId, language, code, testCases, solutionPosition } = this.payload;
 
-                evaluationQueueProducer({response, userId: this.payload[key].userId, submissionId: this.payload[key].submissionId});
-                if(response.status === "SUCCESS") {
-                    console.log("Code executed successfully");
-                    console.log(response);
-                } else {
-                    console.log("Something went wrong with code execution");
-                    console.log(response);
-                }
-            }
-        }
+        const result = await createExecutor(language).execute(
+            code,
+            testCases,
+            progress => publishProgress(userId, submissionId, progress),
+            solutionPosition
+        );
+
+        await evaluationQueueProducer({ submissionId, userId, ...result });
+        console.log(`Submission ${submissionId}: ${result.verdict} (${result.passed}/${result.total})`);
     };
 
-    failed = (job?: Job) : void => {
-        console.log("Job failed");
-        if(job) {
-            console.log(job.id);
-        }
+    /** Called once there are no retries left. */
+    failed = async () => {
+        const { submissionId, userId, testCases } = this.payload;
+        await evaluationQueueProducer({
+            submissionId,
+            userId,
+            verdict: "IE",
+            passed: 0,
+            total: testCases.length,
+            timeMs: 0,
+            message: "The judge could not run this submission",
+        });
     };
 }
