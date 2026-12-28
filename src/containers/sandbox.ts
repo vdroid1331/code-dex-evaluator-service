@@ -1,9 +1,13 @@
+import { buffer } from "node:stream/consumers";
+
 import Docker from "dockerode";
 import { pack } from "tar-stream";
 
 import { MAX_OUTPUT_BYTES } from "../utils/constants";
-import createContainer, { SANDBOX_DIR, SANDBOX_USER } from "./containerFactory";
+import createContainer, { SANDBOX_DIR } from "./containerFactory";
 import decodeDockerStream from "./dockerHelper";
+
+const WRITE_TIMEOUT_MS = 10000;
 
 export type CommandResult = {
     stdout: string,
@@ -30,29 +34,35 @@ export default class Sandbox {
         return sandbox;
     }
 
-    /** Copies files in as a tar archive, so their content never passes through a shell. */
+    /**
+     * Copies files in as a tar archive, so their content never passes through a shell.
+     * Docker's own way to copy files refuses containers with a read-only root.
+     */
     async writeFiles(files: Record<string, string>) : Promise<void> {
-        const owner = { uid: SANDBOX_USER, gid: SANDBOX_USER };
         const archive = pack();
-        archive.entry({ name: SANDBOX_DIR.slice(1), type: "directory", mode: 0o755, ...owner });
         for(const [name, content] of Object.entries(files)) {
-            archive.entry({ name: `${SANDBOX_DIR.slice(1)}/${name}`, mode: 0o644, ...owner }, content);
+            archive.entry({ name, mode: 0o644 }, content);
         }
         archive.finalize();
-        await this.container.putArchive(archive as unknown as NodeJS.ReadableStream, { path: "/" });
+        const { exitCode, stderr } = await this.run(["tar", "-x"], WRITE_TIMEOUT_MS, await buffer(archive));
+        if(exitCode !== 0) throw new Error(`Could not copy files into the sandbox: ${stderr}`);
     }
 
-    /** Runs a command. If it exceeds the time or output limit, the whole container is killed. */
-    async run(command: string[], timeoutMs: number) : Promise<CommandResult> {
+    /**
+     * Runs a command, with `input` as its stdin. If it exceeds the time or output limit, the
+     * whole container is killed.
+     */
+    async run(command: string[], timeoutMs: number, input: string | Buffer = "") : Promise<CommandResult> {
         const exec = await this.container.exec({
             Cmd: command,
             WorkingDir: SANDBOX_DIR,
+            AttachStdin: true,
             AttachStdout: true,
             AttachStderr: true,
         });
 
         const startedAt = performance.now();
-        const stream = await exec.start({});
+        const stream = await exec.start({ hijack: true, stdin: true });
 
         const chunks: Buffer[] = [];
         let size = 0;
@@ -84,15 +94,18 @@ export default class Sandbox {
                 clearTimeout(timer);
                 res();
             });
-            stream.on("error", (error: Error) => {
+            stream.on("error", (error: NodeJS.ErrnoException) => {
                 if(timedOut || outputExceeded) return;
                 clearTimeout(timer);
-                rej(error);
+                // Happens when a program exits without reading all of its input
+                if(error.code === "EPIPE" || error.code === "ECONNRESET") res();
+                else rej(error);
             });
+            stream.end(input);
         });
 
         const timeMs = Math.round(performance.now() - startedAt);
-        const exitCode = timedOut || outputExceeded ? null : (await exec.inspect()).ExitCode;
+        const exitCode = timedOut || outputExceeded ? null : await exitCodeOf(exec);
         return { ...decodeDockerStream(Buffer.concat(chunks)), exitCode, timeMs, timedOut, outputExceeded };
     }
 
@@ -118,6 +131,15 @@ export default class Sandbox {
     async destroy() : Promise<void> {
         await ignoreMissing(this.container.remove({ force: true }));
     }
+}
+
+async function exitCodeOf(exec: Docker.Exec) : Promise<number> {
+    for(let attempt = 0; attempt < 50; attempt++) {
+        const { Running, ExitCode } = await exec.inspect();
+        if(!Running && ExitCode !== null) return ExitCode;
+        await new Promise(res => setTimeout(res, 20));
+    }
+    throw new Error("Lost the connection to a command in the sandbox");
 }
 
 // 404: already removed, 409: already stopped or being removed by AutoRemove

@@ -1,101 +1,98 @@
-import { SolutionPosition, TestCase, Verdict } from "codedex-shared/contracts";
+import { RunCase, TestCase } from "codedex-shared/contracts";
 
-import CodeExecutorStrategy, { ExecutionResponse, OnProgress } from "../types/CodeExecutorStrategy";
-import isCorrect from "../utils/checker";
-import { COMPILE_TIMEOUT_MS, MAX_MESSAGE_LENGTH, RUN_MEMORY_BYTES, RUN_TIMEOUT_MS } from "../utils/constants";
+import CodeExecutorStrategy, { ExecutionResponse, OnProgress, RunResponse, Source } from "../types/CodeExecutorStrategy";
+import createChecker from "../utils/checker";
+import { MAX_MESSAGE_LENGTH, MAX_RUN_TEXT_LENGTH, RUN_TIMEOUT_MS } from "../utils/constants";
 import toSolutionLines from "../utils/sourceLines";
-import ensureImage from "./pullImage";
-import Sandbox, { CommandResult } from "./sandbox";
+import Program, { LanguageConfig, RunOutcome } from "./program";
 
-const INPUT_FILE = "input.txt";
-
-/**
- * Compiles a submission once, then runs it on each test case until one fails.
- * Subclasses only describe their language.
- */
+/** Judges and runs programs. Subclasses only describe their language. */
 export default abstract class BaseExecutor implements CodeExecutorStrategy {
-    protected abstract readonly image: string;
-    protected abstract readonly sourceFile: string;
+    protected abstract readonly language: LanguageConfig;
 
-    /** What error messages call the user's part of the source file. */
-    protected abstract readonly solutionFile: string;
-
-    protected abstract readonly compileCommand: string[];
-    protected abstract readonly runCommand: string[];
-
-    /** Found in stderr when the language runtime reports running out of memory by itself. */
-    protected abstract readonly outOfMemoryError: string;
-
-    protected readonly runTimeoutMs: number = RUN_TIMEOUT_MS;
-
-    async execute(code: string, testCases: TestCase[], onProgress: OnProgress, solutionPosition?: SolutionPosition) : Promise<ExecutionResponse> {
-        const explain = (errors: string) => toSolutionLines(errors, this.sourceFile, this.solutionFile, solutionPosition);
+    /** Compiles a submission once, then runs it on each test case until one fails. */
+    async judge(source: Source, testCases: TestCase[], onProgress: OnProgress) : Promise<ExecutionResponse> {
         const total = testCases.length;
-        await ensureImage(this.image);
-
-        const lifetimeMs = COMPILE_TIMEOUT_MS + total * (this.runTimeoutMs + 5000) + 30000;
-        const sandbox = await Sandbox.start(this.image, Math.ceil(lifetimeMs / 1000));
+        const program = await Program.start(this.language, source.limits.timeMs ?? RUN_TIMEOUT_MS, total);
+        const checker = createChecker(source.checker, total);
 
         try {
             onProgress({ stage: "compiling" });
-            await sandbox.writeFiles({ [this.sourceFile]: code });
-            const compiled = await sandbox.run(this.compileCommand, COMPILE_TIMEOUT_MS);
-            if(compiled.exitCode !== 0) {
-                const message = compiled.timedOut ? "Compilation took too long" : explain(compiled.stderr || compiled.stdout);
-                return { verdict: "CE", passed: 0, total, timeMs: 0, message: message.slice(0, MAX_MESSAGE_LENGTH) };
+            const errors = await program.compile(source.code, source.limits);
+            if(errors !== null) {
+                return { verdict: "CE", passed: 0, total, timeMs: 0, message: this.explain(errors, source).slice(0, MAX_MESSAGE_LENGTH) };
             }
-
-            // The compiler may itself have hit its limit, so only count kills from here on
-            const oomKillsBefore = await sandbox.oomKillCount();
-            await sandbox.setMemoryLimit(RUN_MEMORY_BYTES);
 
             let slowest = 0;
             for(const [index, testCase] of testCases.entries()) {
                 onProgress({ stage: "running", test: index + 1, total });
-                await sandbox.writeFiles({ [INPUT_FILE]: testCase.input });
-                const result = await sandbox.run(
-                    // A fixed script: the submission is never part of the command
-                    ["sh", "-c", `exec "$@" < ${INPUT_FILE}`, "sh", ...this.runCommand],
-                    this.runTimeoutMs
-                );
-                slowest = Math.max(slowest, result.timeMs);
+                const outcome = await program.run(testCase.input);
+                slowest = Math.max(slowest, outcome.timeMs);
 
-                const verdict = await this.judge(result, testCase, sandbox, oomKillsBefore);
+                const verdict = outcome.failure ?? (await checker.isCorrect(testCase, outcome.stdout) ? "AC" : "WA");
                 if(verdict !== "AC") {
-                    return {
-                        verdict,
-                        passed: index,
-                        total,
-                        timeMs: slowest,
-                        message: describeFailure({ ...result, stderr: explain(result.stderr) }, testCase, index + 1),
-                    };
+                    const message = describeFailure({ ...outcome, stderr: this.explain(outcome.stderr, source) }, testCase, index + 1);
+                    return { verdict, passed: index, total, timeMs: slowest, message };
                 }
             }
-
             return { verdict: "AC", passed: total, total, timeMs: slowest, message: "" };
         } finally {
-            await sandbox.destroy();
+            await Promise.all([program.destroy(), checker.close()]);
         }
     }
 
-    private async judge(result: CommandResult, testCase: TestCase, sandbox: Sandbox, oomKillsBefore: number) : Promise<Verdict> {
-        if(result.timedOut) return "TLE";
-        if(result.outputExceeded) return "RE";
-        if(result.exitCode !== 0) {
-            if(result.stderr.includes(this.outOfMemoryError)) return "MLE";
-            return await sandbox.oomKillCount() > oomKillsBefore ? "MLE" : "RE";
+    /** Runs a program on every input and returns what it printed. */
+    async run(source: Source, cases: { input: string, output?: string }[], onProgress: OnProgress) : Promise<RunResponse> {
+        const program = await Program.start(this.language, source.limits.timeMs ?? RUN_TIMEOUT_MS, cases.length);
+        const checker = createChecker(source.checker, cases.length);
+
+        try {
+            onProgress({ stage: "compiling" });
+            const errors = await program.compile(source.code, source.limits);
+            if(errors !== null) {
+                return { status: "CE", message: this.explain(errors, source).slice(0, MAX_MESSAGE_LENGTH), cases: [] };
+            }
+
+            const results: RunCase[] = [];
+            for(const [index, { input, output: expected }] of cases.entries()) {
+                onProgress({ stage: "running", test: index + 1, total: cases.length });
+                const outcome = await program.run(input);
+                let verdict: RunCase["verdict"] = outcome.failure;
+                if(!verdict && expected !== undefined) {
+                    verdict = await checker.isCorrect({ input, output: expected }, outcome.stdout) ? "AC" : "WA";
+                }
+                results.push({
+                    input: clip(input),
+                    expected: expected === undefined ? undefined : clip(expected),
+                    output: clip(outcome.stdout),
+                    error: clip(outcome.outputExceeded ? "Too much output" : this.explain(outcome.stderr, source)),
+                    verdict,
+                    timeMs: outcome.timeMs,
+                });
+                if(outcome.stopped) break;
+            }
+            return { status: "DONE", message: "", cases: results };
+        } finally {
+            await Promise.all([program.destroy(), checker.close()]);
         }
-        return isCorrect(result.stdout, testCase.output) ? "AC" : "WA";
+    }
+
+    private explain(errors: string, { solutionPosition }: Source) : string {
+        return toSolutionLines(errors, this.language.sourceFile, this.language.solutionFile, solutionPosition);
     }
 }
 
+function clip(text: string) : string {
+    return text.length > MAX_RUN_TEXT_LENGTH ? `${text.slice(0, MAX_RUN_TEXT_LENGTH)}\n… (cut off)` : text;
+}
+
 /** Program output is only shown for sample tests: it could print a hidden test's input. */
-function describeFailure(result: CommandResult, testCase: TestCase, testNumber: number) : string {
-    if(result.outputExceeded) return `Too much output on test ${testNumber}`;
+function describeFailure(outcome: RunOutcome, testCase: TestCase, testNumber: number) : string {
+    if(outcome.outputExceeded) return `Too much output on test ${testNumber}`;
     if(!testCase.isSample) return `Failed on hidden test ${testNumber}`;
 
-    const details = result.exitCode === 0
-        ? `Input:\n${testCase.input}\n\nExpected:\n${testCase.output}\n\nYour output:\n${result.stdout}`
-        : result.stderr;
+    const details = outcome.exitCode === 0
+        ? `Input:\n${testCase.input}\n\nExpected:\n${testCase.output}\n\nYour output:\n${outcome.stdout}`
+        : outcome.stderr;
     return `Failed on sample test ${testNumber}\n\n${details}`.trim().slice(0, MAX_MESSAGE_LENGTH);
 }

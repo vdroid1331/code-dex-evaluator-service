@@ -1,7 +1,7 @@
-import { COMPILE_MEMORY_BYTES } from "../utils/constants";
+import { COMPILE_MEMORY_BYTES, SANDBOX_DISK } from "../utils/constants";
 import docker from "./dockerClient";
 
-export const SANDBOX_USER = 1000;
+const SANDBOX_USER = 1000;
 export const SANDBOX_DIR = "/sandbox";
 
 /**
@@ -10,17 +10,21 @@ export const SANDBOX_DIR = "/sandbox";
  * process has crashed.
  */
 export default function createContainer(imageName: string, lifetimeSeconds: number) {
+    const owner = `uid=${SANDBOX_USER},gid=${SANDBOX_USER},mode=755`;
     return docker.createContainer({
         Image: imageName,
         Entrypoint: ["sleep", String(lifetimeSeconds)],
         Cmd: [],
         User: `${SANDBOX_USER}:${SANDBOX_USER}`,
-        Env: [`HOME=${SANDBOX_DIR}`],
+        Env: [`HOME=${SANDBOX_DIR}`, `TMPDIR=${SANDBOX_DIR}`],
         Tty: false,
         HostConfig: {
             AutoRemove: true,
             Init: true, // reaps processes the submission leaves behind
             NetworkMode: "none",
+            ReadonlyRootfs: true,
+            // The only place that can be written to. It is in memory, and counts towards the limit
+            Tmpfs: { [SANDBOX_DIR]: `rw,exec,nosuid,nodev,size=${SANDBOX_DISK},${owner}` },
             Memory: COMPILE_MEMORY_BYTES, // lowered before the submission runs
             MemorySwap: COMPILE_MEMORY_BYTES, // same as Memory, so there is no swap
             NanoCpus: 1e9, // 1 CPU

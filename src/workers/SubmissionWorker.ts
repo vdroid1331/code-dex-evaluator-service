@@ -3,9 +3,9 @@ import { SUBMISSION_JOB } from "codedex-shared/contracts";
 import { withRequestId } from "codedex-shared/server";
 
 import logger from "../config/logger";
-import redisConnection from "../config/redisConfig";
 import serverConfig from "../config/serverConfig";
 import SubmissionJob from "../jobs/SubmissionJob";
+import workerOptions from "./workerOptions";
 
 export default function SubmissionWorker(queueName: string) {
     const worker = new Worker(
@@ -17,7 +17,7 @@ export default function SubmissionWorker(queueName: string) {
             }
         },
         {
-            connection: redisConnection,
+            ...workerOptions,
             concurrency: serverConfig.WORKER_CONCURRENCY
         }
     );

@@ -1,4 +1,12 @@
-import { Progress, SolutionPosition, TestCase, Verdict } from "codedex-shared/contracts";
+import { Checker, Limits, Progress, RunCase, SolutionPosition, TestCase, Verdict } from "codedex-shared/contracts";
+
+/** A program, and how to judge it. */
+export type Source = {
+    code: string,
+    solutionPosition?: SolutionPosition,
+    checker: Checker,
+    limits: Limits
+};
 
 export type ExecutionResponse = {
     verdict: Verdict,
@@ -8,13 +16,15 @@ export type ExecutionResponse = {
     message: string
 };
 
+export type RunResponse = {
+    status: "DONE" | "CE",
+    message: string,
+    cases: RunCase[]
+};
+
 export type OnProgress = (progress: Progress) => void;
 
 export default interface CodeExecutorStrategy {
-    execute(
-        code: string,
-        testCases: TestCase[],
-        onProgress: OnProgress,
-        solutionPosition?: SolutionPosition
-    ) : Promise<ExecutionResponse>;
+    judge(source: Source, testCases: TestCase[], onProgress: OnProgress) : Promise<ExecutionResponse>;
+    run(source: Source, cases: { input: string, output?: string }[], onProgress: OnProgress) : Promise<RunResponse>;
 }

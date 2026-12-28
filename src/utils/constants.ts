@@ -5,11 +5,15 @@ export const CPP_IMAGE = "gcc:14";
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
 
-const MB = 1024 * 1024;
+export const MB = 1024 * 1024;
 
-export const RUN_MEMORY_BYTES = 256 * MB;
-export const COMPILE_MEMORY_BYTES = 1024 * MB; // g++ and javac can need more than a solution does
+// Limits of problems that don't set their own
+export const RUN_MEMORY_MB = 256;
 export const RUN_TIMEOUT_MS = 2000;
+
+export const COMPILE_MEMORY_BYTES = 1024 * MB; // g++ and javac can need more than a solution does
 export const COMPILE_TIMEOUT_MS = 20000;
 export const MAX_OUTPUT_BYTES = MB;
+export const SANDBOX_DISK = "64m";
 export const MAX_MESSAGE_LENGTH = 4000;
+export const MAX_RUN_TEXT_LENGTH = 10000; // of each input and output of a run

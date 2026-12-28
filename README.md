@@ -1,6 +1,6 @@
 # CodeDex evaluator service
 
-Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`.
+Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes.
 
 [codedex-infra](https://github.com/vdroid1331/codedex-infra) explains how to run it with the other services.
 
@@ -12,6 +12,8 @@ You need Node.js 24, Redis and Docker.
     cp .env.example .env
     npm run dev
 
+Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the problem service, which the tests come from.
+
 `npm test` and `npm run lint` check the code. http://localhost:3002/ui shows the queues, and `GET /health` tells whether Redis and Docker can be reached.
 
 ## Verdicts
@@ -19,18 +21,24 @@ You need Node.js 24, Redis and Docker.
 | Verdict | When |
 |---|---|
 | `AC` | Every test case passed |
-| `WA` | Wrong output. Trailing whitespace is ignored |
+| `WA` | Wrong output, according to the problem's checker |
 | `TLE` | A test ran longer than 2 s (4 s for Java and Python). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
 | `IE` | The judge itself failed three times |
 
-Compiling has separate limits: 20 s and 1 GB.
+2 s and 256 MB are the defaults: a problem can set its own. Compiling has separate limits: 20 s and 1 GB.
+
+A checker compares text, numbers with a tolerance, or lists in any order (`utils/compare.ts`). For anything else, a problem can bring a checker in Python, which runs in a sandbox of its own (`customChecker.ts`).
+
+## When it stops
+
+On `SIGTERM` it finishes its current jobs first. If it crashes, their locks run out and the jobs start again in about 25 seconds, in this evaluator or another one. Containers it left behind remove themselves.
 
 ## Sandbox
 
-No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container.
+No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox`. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
 
 ## Adding a language
 
