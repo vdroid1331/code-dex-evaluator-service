@@ -28,7 +28,7 @@
     "@typescript-eslint/eslint-plugin": "^8.79.0",
     "@typescript-eslint/parser": "^8.79.0",
     "bullmq": "^6.9.3",
-    "codedex-shared": "https://github.com/vdroid1331/codedex-shared/releases/download/v1.11.0/codedex-shared-1.11.0.tgz",
+    "codedex-shared": "https://github.com/vdroid1331/codedex-shared/releases/download/v1.12.0/codedex-shared-1.12.0.tgz",
     "concurrently": "^8.2.2",
     "dockerode": "^5.0.1",
     "dotenv": "^16.4.5",
