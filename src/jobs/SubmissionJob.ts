@@ -17,17 +17,18 @@ export default class SubmissionJob implements IJob {
 
     /** Throws only when the judge itself fails, so that BullMQ retries the job. */
     handle = async () => {
-        const { submissionId, userId, language, code, solutionPosition, requestId } = this.payload;
+        const { submissionId, userId, language, code, solutionPosition, rejudgeId, requestId } = this.payload;
         const { testCases, checker, limits } = await this.judgingData();
 
         const result = await createExecutor(language).judge(
             { code, solutionPosition, checker, limits },
             testCases,
-            progress => publishProgress(userId, submissionId, progress)
+            // Nobody waits for a submission that is judged again
+            progress => rejudgeId || publishProgress(userId, submissionId, progress)
         );
 
-        await evaluationQueueProducer({ submissionId, userId, requestId, ...result });
-        logger.info({ submissionId, language, verdict: result.verdict, passed: result.passed, total: result.total, timeMs: result.timeMs }, "judged");
+        await evaluationQueueProducer({ submissionId, userId, rejudgeId, requestId, ...result });
+        logger.info({ submissionId, rejudgeId, language, verdict: result.verdict, passed: result.passed, total: result.total, timeMs: result.timeMs }, "judged");
     };
 
     private async judgingData() : Promise<Omit<JudgingData, "version">> {
@@ -39,10 +40,11 @@ export default class SubmissionJob implements IJob {
 
     /** Called once there are no retries left. */
     failed = async () => {
-        const { submissionId, userId, testCases, requestId } = this.payload;
+        const { submissionId, userId, testCases, rejudgeId, requestId } = this.payload;
         await evaluationQueueProducer({
             submissionId,
             userId,
+            rejudgeId,
             requestId,
             verdict: "IE",
             passed: 0,

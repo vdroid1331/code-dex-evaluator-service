@@ -1,6 +1,6 @@
 # CodeDex evaluator service
 
-Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes.
+Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes. Jobs from `ValidationQueue` are reference solutions of problems, which are checked before a problem is published or used to make the expected outputs. Their results go to the problem service.
 
 [codedex-infra](https://github.com/vdroid1331/codedex-infra) explains how to run it with the other services.
 
@@ -14,7 +14,7 @@ You need Node.js 24, Redis and Docker.
 
 Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the problem service, which the tests come from.
 
-`npm test` and `npm run lint` check the code. http://localhost:3002/ui shows the queues, and `GET /health` tells whether Redis and Docker can be reached.
+`npm test` and `npm run lint` check the code. `GET /health` tells whether Redis and Docker can be reached.
 
 ## Verdicts
 
@@ -35,6 +35,8 @@ A checker compares text, numbers with a tolerance, or lists in any order (`utils
 ## When it stops
 
 On `SIGTERM` it finishes its current jobs first. If it crashes, their locks run out and the jobs start again in about 25 seconds, in this evaluator or another one. Containers it left behind remove themselves.
+
+Every 5 seconds it writes to Redis that it is there. The admin panel shows this, along with the queues.
 
 ## Sandbox
 
