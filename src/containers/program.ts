@@ -11,12 +11,16 @@ export type LanguageConfig = {
     sourceFile: string,
     /** What error messages call the user's part of the source file. */
     solutionFile: string,
+    /** Runs first, for what a program needs around it. If it fails, that is the fault of the judge. */
+    startCommand?: string[],
     compileCommand: string[],
     runCommand: string[],
     /** Found in stderr when the language runtime reports running out of memory by itself. */
     outOfMemoryError?: string,
     /** For slower languages: what the time limit of a problem is multiplied by. */
-    timeFactor: number
+    timeFactor: number,
+    /** If its memory can't be measured. */
+    hidesMemory?: boolean
 };
 
 export type RunOutcome = CommandResult & {
@@ -56,7 +60,11 @@ export default class Program {
 
     /** Returns the compiler's errors, or null if there are none. */
     async compile(code: string, { memoryMb = RUN_MEMORY_MB }: Limits) : Promise<string | null> {
-        const { sourceFile, compileCommand } = this.language;
+        const { sourceFile, startCommand, compileCommand } = this.language;
+        if(startCommand) {
+            const { exitCode, stderr } = await this.sandbox.run(startCommand, COMPILE_TIMEOUT_MS);
+            if(exitCode !== 0) throw new Error(`Could not prepare the sandbox: ${stderr}`);
+        }
         await this.sandbox.writeFiles({ [sourceFile]: code });
         const compiled = await this.sandbox.run(compileCommand, COMPILE_TIMEOUT_MS);
         if(compiled.timedOut) return "Compilation took too long";
@@ -76,6 +84,7 @@ export default class Program {
 
     /** The most memory that any run so far needed. Only a statistic, so it can be missing. */
     async peakMemoryKb() : Promise<number | undefined> {
+        if(this.language.hidesMemory) return undefined;
         return peakOf((await this.sandbox.run(READ_RESULTS, 5000)).stdout);
     }
 

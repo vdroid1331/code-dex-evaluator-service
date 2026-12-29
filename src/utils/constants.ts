@@ -24,12 +24,28 @@ RUN mkdir -p /out/bin /out/lib && cd "$(go env GOROOT)/src" \\
 FROM debian:trixie-slim
 COPY --from=build /out /usr/local/go
 `;
+
+// Making a new database takes seconds, so the image has one that only has to be copied. PostgreSQL
+// refuses users without a name, so that of the sandbox gets one. Nothing has to survive a crash.
+const POSTGRES_DOCKERFILE = `
+FROM postgres:18-trixie
+RUN useradd --uid 1000 --no-create-home sandbox && install -d -o sandbox /usr/local/pgdata
+USER sandbox
+RUN initdb --pgdata /usr/local/pgdata --username postgres --auth trust --encoding UTF8 --locale C.UTF-8 --wal-segsize 1 --no-sync \\
+ && printf '%s\\n' "listen_addresses = ''" "unix_socket_directories = '/sandbox'" "timezone = 'UTC'" \\
+        "shared_buffers = 16MB" "dynamic_shared_memory_type = mmap" "max_connections = 10" "io_method = sync" \\
+        "fsync = off" "full_page_writes = off" "synchronous_commit = off" "wal_level = minimal" "max_wal_senders = 0" "max_wal_size = 8MB" "min_wal_size = 2MB" \\
+        "autovacuum = off" "jit = off" "max_parallel_workers_per_gather = 0" >> /usr/local/pgdata/postgresql.conf
+`;
+
 /** Another Dockerfile makes another name, and so a new image. */
-export const GO_IMAGE = `codedex-go:${createHash("sha256").update(GO_DOCKERFILE).digest("hex").slice(0, 12)}`;
+const nameOf = (name: string, dockerfile: string) => `${name}:${createHash("sha256").update(dockerfile).digest("hex").slice(0, 12)}`;
+export const GO_IMAGE = nameOf("codedex-go", GO_DOCKERFILE);
+export const POSTGRES_IMAGE = nameOf("codedex-postgres", POSTGRES_DOCKERFILE);
 
 /** Images that are built here. All others are pulled. */
-export const DOCKERFILES: Record<string, string> = { [GO_IMAGE]: GO_DOCKERFILE };
-export const IMAGES = [CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE];
+export const DOCKERFILES: Record<string, string> = { [GO_IMAGE]: GO_DOCKERFILE, [POSTGRES_IMAGE]: POSTGRES_DOCKERFILE };
+export const IMAGES = [CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE];
 
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
