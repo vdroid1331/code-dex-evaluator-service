@@ -1,8 +1,8 @@
 import { RunCase, TestCase } from "codedex-shared/contracts";
 
-import CodeExecutorStrategy, { ExecutionResponse, OnProgress, OutputsResponse, RunResponse, Source } from "../types/CodeExecutorStrategy";
+import CodeExecutorStrategy, { EachResponse, EachResult, ExecutionResponse, OnProgress, OutputsResponse, RunResponse, Source } from "../types/CodeExecutorStrategy";
 import createChecker from "../utils/checker";
-import { MAX_MESSAGE_LENGTH, MAX_RUN_TEXT_LENGTH, RUN_TIMEOUT_MS } from "../utils/constants";
+import { MAX_ERROR_LENGTH, MAX_MESSAGE_LENGTH, MAX_RUN_TEXT_LENGTH, RUN_TIMEOUT_MS } from "../utils/constants";
 import toSolutionLines from "../utils/sourceLines";
 import Program, { LanguageConfig, RunOutcome } from "./program";
 
@@ -56,6 +56,37 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
         } finally {
             await program.destroy();
         }
+    }
+
+    /** Like collectOutputs, but an input that fails doesn't stop the others. */
+    async collectEach(source: Source, inputs: string[]) : Promise<EachResponse> {
+        const results: EachResult[] = [];
+        let slowestMs = 0;
+        // A run that has to be stopped takes its sandbox with it, so the rest gets a new one
+        while(results.length < inputs.length) {
+            const program = await Program.start(this.language, source.limits.timeMs ?? RUN_TIMEOUT_MS, inputs.length - results.length);
+            try {
+                const errors = await program.compile(source.code, source.limits);
+                if(errors !== null) return { compileErrors: this.explain(errors, source).slice(0, MAX_MESSAGE_LENGTH) };
+                let isStopped = false;
+                while(!isStopped && results.length < inputs.length) {
+                    const outcome = await program.run(inputs[results.length]);
+                    isStopped = outcome.stopped;
+                    slowestMs = Math.max(slowestMs, outcome.timeMs);
+                    results.push(outcome.failure ? { error: this.describeError(outcome, source) } : { output: outcome.stdout.trimEnd() });
+                }
+            } finally {
+                await program.destroy();
+            }
+        }
+        return { results, slowestMs };
+    }
+
+    private describeError({ failure, outputExceeded, stderr }: RunOutcome, source: Source) : string {
+        if(outputExceeded) return "Too much output";
+        if(failure === "TLE") return "Time limit exceeded";
+        if(failure === "MLE") return "Memory limit exceeded";
+        return this.explain(stderr, source).trim().slice(-MAX_ERROR_LENGTH) || "It crashed";
     }
 
     /** Runs a program on every input and returns what it printed. */

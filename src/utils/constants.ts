@@ -61,4 +61,8 @@ export const COMPILE_TIMEOUT_MS = 20000;
 export const MAX_OUTPUT_BYTES = MB;
 export const SANDBOX_DISK = "64m";
 export const MAX_MESSAGE_LENGTH = 4000;
+export const MAX_ERROR_LENGTH = 500; // of one test, if many are described together
+
+/** For the code that makes tests, whatever the limits of the problem are */
+export const GENERATOR_LIMITS = { timeMs: 5000, memoryMb: 512 };
 export const MAX_RUN_TEXT_LENGTH = 10000; // of each input and output of a run
