@@ -29,7 +29,7 @@ export default class ValidationJob {
         const result = kind === "check"
             ? await executor.judge(source, visible, () => {})
             : await executor.collectOutputs(source, visible);
-        await this.report({ ...result, message: result.message.replace("Failed on sample test", "Failed on test") });
+        await this.report({ ...result, message: result.message.replace("on sample test", "on test") });
     };
 
     /** The inputs come from the generators, and the expected outputs only from the solution. */

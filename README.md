@@ -28,6 +28,10 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 | `CE` | Compilation failed |
 | `IE` | The judge itself failed three times |
 
+Judging stops at the first test that fails, and its message says what happened there, such as
+"Took longer than 4 s on hidden test 7" (`utils/describeFailure.ts`). For a sample test, the input, the error and both
+outputs follow. For a hidden one there is no more, because the output could give its input away.
+
 2 s and 256 MB are the defaults: a problem can set its own. Compiling has separate limits: 20 s and 1 GB.
 
 A checker compares text, numbers with a tolerance, or lists in any order (`utils/compare.ts`). For anything else, a problem can bring a checker in Python, which runs in a sandbox of its own (`customChecker.ts`).

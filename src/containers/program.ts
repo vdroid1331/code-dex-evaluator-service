@@ -43,6 +43,7 @@ export function failureOf(result: CommandResult, wasKilled: boolean, outOfMemory
 /** One program in its own sandbox: compiled once, then run any number of times. */
 export default class Program {
     private oomKills = 0;
+    private memoryMb = RUN_MEMORY_MB;
 
     private constructor(
         private readonly sandbox: Sandbox,
@@ -73,7 +74,13 @@ export default class Program {
         // The compiler may itself have hit its limit, so only count kills from here on
         this.oomKills = await this.sandbox.oomKillCount();
         await this.sandbox.setMemoryLimit(memoryMb * MB);
+        this.memoryMb = memoryMb;
         return null;
+    }
+
+    /** Those that a run really has, after the factor of the language. */
+    get limits() : Required<Limits> {
+        return { timeMs: this.timeoutMs, memoryMb: this.memoryMb };
     }
 
     async run(input: string) : Promise<RunOutcome> {

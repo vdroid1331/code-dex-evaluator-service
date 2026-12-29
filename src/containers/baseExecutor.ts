@@ -3,6 +3,7 @@ import { RunCase, TestCase } from "codedex-shared/contracts";
 import CodeExecutorStrategy, { EachResponse, EachResult, ExecutionResponse, OnProgress, OutputsResponse, RunResponse, Source } from "../types/CodeExecutorStrategy";
 import createChecker from "../utils/checker";
 import { MAX_ERROR_LENGTH, MAX_MESSAGE_LENGTH, MAX_RUN_TEXT_LENGTH, RUN_TIMEOUT_MS } from "../utils/constants";
+import describeFailure, { crashReason } from "../utils/describeFailure";
 import toSolutionLines from "../utils/sourceLines";
 import Program, { LanguageConfig, RunOutcome } from "./program";
 
@@ -48,7 +49,7 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
 
                 const verdict = outcome.failure ?? (await isCorrect(testCase, outcome.stdout) ? "AC" : "WA");
                 if(verdict !== "AC") {
-                    const message = describeFailure({ ...outcome, stderr: this.explain(outcome.stderr, source) }, testCase, index + 1);
+                    const message = describeFailure({ ...outcome, stderr: this.explain(outcome.stderr, source) }, testCase, index + 1, program.limits);
                     return { verdict, passed: index, total, timeMs: slowest, message };
                 }
             }
@@ -82,11 +83,12 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
         return { results, slowestMs };
     }
 
-    private describeError({ failure, outputExceeded, stderr }: RunOutcome, source: Source) : string {
+    private describeError(outcome: RunOutcome, source: Source) : string {
+        const { failure, outputExceeded, stderr } = outcome;
         if(outputExceeded) return "Too much output";
         if(failure === "TLE") return "Time limit exceeded";
         if(failure === "MLE") return "Memory limit exceeded";
-        return this.explain(stderr, source).trim().slice(-MAX_ERROR_LENGTH) || "It crashed";
+        return this.explain(stderr, source).trim().slice(-MAX_ERROR_LENGTH) || crashReason(outcome) || "It crashed";
     }
 
     /** Runs a program on every input and returns what it printed. */
@@ -113,7 +115,7 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
                     input: clip(input),
                     expected: expected === undefined ? undefined : clip(expected),
                     output: clip(outcome.stdout),
-                    error: clip(outcome.outputExceeded ? "Too much output" : this.explain(outcome.stderr, source)),
+                    error: clip(outcome.outputExceeded ? "Too much output" : this.explain(outcome.stderr, source) || crashReason(outcome)),
                     verdict,
                     timeMs: outcome.timeMs,
                 });
@@ -132,15 +134,4 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
 
 function clip(text: string) : string {
     return text.length > MAX_RUN_TEXT_LENGTH ? `${text.slice(0, MAX_RUN_TEXT_LENGTH)}\n… (cut off)` : text;
-}
-
-/** Program output is only shown for sample tests: it could print a hidden test's input. */
-function describeFailure(outcome: RunOutcome, testCase: TestCase, testNumber: number) : string {
-    if(outcome.outputExceeded) return `Too much output on test ${testNumber}`;
-    if(!testCase.isSample) return `Failed on hidden test ${testNumber}`;
-
-    const details = outcome.exitCode === 0
-        ? `Input:\n${testCase.input}\n\nExpected:\n${testCase.output}\n\nYour output:\n${outcome.stdout}`
-        : outcome.stderr;
-    return `Failed on sample test ${testNumber}\n\n${details}`.trim().slice(0, MAX_MESSAGE_LENGTH);
 }
