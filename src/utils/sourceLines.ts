@@ -20,6 +20,7 @@ export default function toSolutionLines(
     const file = `(?:/sandbox/)?${sourceFile.replace(".", "\\.")}`;
 
     if(/\.(cjs|ts)$/.test(sourceFile)) text = cleanNodeError(text, new RegExp(`\\b${file}:(\\d+)`), toSolutionLine);
+    if(sourceFile.endsWith(".go")) text = cleanGoError(text, new RegExp(`${file}:(\\d+)`), toSolutionLine);
     return text
         // Python: a frame is its File line, then the indented code it shows
         .replace(new RegExp(`^ +File "${file}", line (\\d+)(.*)\\n((?: {4,}.*(?:\\n|$))*)`, "gm"), (_, line, rest, code) => {
@@ -49,6 +50,23 @@ export default function toSolutionLines(
             const number = toSolutionLine(line);
             return number === null ? "driver code" : `${solutionFile}:${number}`;
         });
+}
+
+const MAX_GO_FRAMES = 10;
+
+/** Go shows a function and then where it is, and its own state if the stack was too small. */
+function cleanGoError(text: string, position: RegExp, toSolutionLine: (line: string) => number | null) : string {
+    let frames = 0;
+    return text
+        .replace(/^[^\t\n]+\n\t\S+:\d+.*(?:\n|$)/gm, frame => {
+            const line = frame.match(position)?.[1];
+            if(line === undefined || toSolutionLine(line) === null || ++frames > MAX_GO_FRAMES) return "";
+            // Without addresses
+            return frame.replace(/\([^\n]*\b0x[^\n]*\)\n/, "(...)\n").replace(/ (?:\+0x|fp=)[^\n]*/, "");
+        })
+        .replace(/^(?:runtime: sp=|\[signal |\.\.\.).*\n/gm, "")
+        .replace(/^runtime stack:\n+/m, "")
+        .replace(/^(goroutine \d+) gp=.* (\[.*\]:)$/gm, "$1 $2");
 }
 
 /** Node.js also shows its own frames, its version and the code of the error. */

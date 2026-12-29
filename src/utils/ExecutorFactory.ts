@@ -2,6 +2,7 @@ import { Language } from "codedex-shared/contracts";
 
 import CExecutor from "../containers/cExecutor";
 import CppExecutor from "../containers/cppExecutor";
+import GoExecutor from "../containers/goExecutor";
 import JavaExecutor from "../containers/javaExecutor";
 import JavaScriptExecutor from "../containers/javaScriptExecutor";
 import PythonExecutor from "../containers/pythonExecutor";
@@ -12,6 +13,7 @@ export default function createExecutor(codeLanguage: Language) : CodeExecutorStr
     switch(codeLanguage) {
         case "C": return new CExecutor();
         case "CPP": return new CppExecutor();
+        case "GO": return new GoExecutor();
         case "JAVA": return new JavaExecutor();
         case "PYTHON": return new PythonExecutor();
         case "JAVASCRIPT": return new JavaScriptExecutor();

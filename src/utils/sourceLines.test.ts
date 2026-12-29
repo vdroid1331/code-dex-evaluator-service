@@ -53,3 +53,16 @@ test("Node.js errors without its own frames", () => {
     assert.equal(toSolutionLines(text, "main.cjs", "solution.js", position), "solution.js:3\n  return a.b.c;\n             ^\n\nTypeError: no\n    at f (solution.js:3:14)\n");
     assert.equal(toSolutionLines("main.ts:11\nlet x: = 3;\n       ^\n\nSyntaxError: no\n", "main.ts", "solution.ts", position), "solution.ts:1\nlet x: = 3;\n       ^\n\nSyntaxError: no\n");
 });
+
+test("Go errors without the frames of the driver", () => {
+    const fix = (text: string) => toSolutionLines(text, "main.go", "solution.go", position);
+    assert.equal(fix("main.go:13:3: declared and not used: x\n"), "solution.go:3:3: declared and not used: x\n");
+    assert.equal(
+        fix("panic: runtime error: index out of range [3] with length 1\n\ngoroutine 1 [running]:\nmain.at(...)\n\t/sandbox/main.go:13\nmain.main()\n\t/sandbox/main.go:40 +0x20\n"),
+        "panic: runtime error: index out of range [3] with length 1\n\ngoroutine 1 [running]:\nmain.at(...)\n\tsolution.go:3\n"
+    );
+    assert.equal(
+        fix("runtime: goroutine stack exceeds 1-byte limit\nruntime: sp=0x5f stack=[0x5f, 0x60]\nfatal error: stack overflow\n\nruntime stack:\nruntime.throw({0x9?, 0x2?})\n\t$GOROOT/src/runtime/panic.go:1245 +0x38 fp=0xf\n\ngoroutine 1 gp=0x5f m=0 mp=0x14 [running]:\nmain.rec(0x3?)\n\t/sandbox/main.go:13 +0x3c fp=0x5f sp=0x5f pc=0x8d\n"),
+        "runtime: goroutine stack exceeds 1-byte limit\nfatal error: stack overflow\n\ngoroutine 1 [running]:\nmain.rec(...)\n\tsolution.go:3\n"
+    );
+});

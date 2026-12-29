@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in all languages but C and C++). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript and TypeScript). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -56,10 +56,18 @@ Types in TypeScript are removed, but not checked: the real compiler would take s
 
 C uses the image of C++. It has no exception for running out of memory, so only the kernel can tell, when it kills the program.
 
+## Go
+
+Go doesn't come with a compiled standard library, and compiling it takes longer than a submission may. So the evaluator builds an image that has it, together with the compiler and the linker (`GO_DOCKERFILE` in `utils/constants.ts`). This takes less than a minute, once, and again after the Dockerfile has changed. A submission then compiles in less than 0.1 s.
+
+`GOMEMLIMIT` is set to 90% of the memory: otherwise Go would let garbage pile up until the kernel kills the program. The driver code limits the stack to 100 MB, so that endless recursion is an `RE` with a stack trace, and not an `MLE`.
+
+Go wants all imports before any other code. So the driver code has those that solutions usually need, and a solution can't have its own.
+
 ## Adding a language
 
 1. Add it to `LANGUAGES` and `LANGUAGE_INFO` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and update that in all services.
-2. Here, extend `BaseExecutor` with an image that has Perl, a file name and the compile and run commands. Then add it to `ExecutorFactory`, and the image to `IMAGES` in `utils/constants.ts`. `utils/sourceLines.ts` makes line numbers in its errors those of the solution.
+2. Here, extend `BaseExecutor` with an image that has Perl, a file name and the compile and run commands. Then add it to `ExecutorFactory`, and the image to `IMAGES` in `utils/constants.ts`. If there is none with everything it needs, add a Dockerfile to `DOCKERFILES`. `utils/sourceLines.ts` makes line numbers in its errors those of the solution.
 3. Write its driver code in `src/drivers` of the problem service, and solutions for the sample problems.
 4. Register it in `src/utils/monaco.ts` and `ClassicDescription.tsx` of the frontend, for colors in the editors.
 5. Add programs to `scripts/verdicts.js` of the submission service, and the image to `ci.yml` in codedex-infra.

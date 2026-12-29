@@ -1,8 +1,8 @@
 import { Limits } from "codedex-shared/contracts";
 
 import { COMPILE_TIMEOUT_MS, MB, RUN_MEMORY_MB } from "../utils/constants";
+import ensureImage from "./ensureImage";
 import { measured, peakOf, READ_RESULTS } from "./memoryMeter";
-import ensureImage from "./pullImage";
 import Sandbox, { CommandResult } from "./sandbox";
 
 /** How a language is compiled and run. */
