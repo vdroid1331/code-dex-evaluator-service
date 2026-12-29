@@ -7,7 +7,7 @@ import logger from "./config/logger";
 import redisConnection from "./config/redisConfig";
 import serverConfig from "./config/serverConfig";
 import docker from "./containers/dockerClient";
-import ensureImage from "./containers/pullImage";
+import ensureImage from "./containers/ensureImage";
 import apiRouter from "./routes";
 import { IMAGES } from "./utils/constants";
 import startHeartbeat from "./workers/heartbeat";
@@ -52,8 +52,8 @@ app.listen(serverConfig.PORT, () => {
     process.exit(0);
   });
 
-  // Pull images now, so that the first submission in each language doesn't have to wait
+  // Get images now, so that the first submission in each language doesn't have to wait
   for(const image of IMAGES) {
-    ensureImage(image).catch(error => logger.error({ err: error }, `could not pull ${image}`));
+    ensureImage(image).catch(error => logger.error({ err: error }, `could not get ${image}`));
   }
 });

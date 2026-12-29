@@ -1,6 +1,6 @@
 import { Answer, OutputChecker } from "../utils/checker";
 import { MB, PYTHON_IMAGE } from "../utils/constants";
-import ensureImage from "./pullImage";
+import ensureImage from "./ensureImage";
 import Sandbox from "./sandbox";
 
 const CHECK_TIMEOUT_MS = 10000;
