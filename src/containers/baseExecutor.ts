@@ -1,6 +1,6 @@
 import { RunCase, TestCase } from "codedex-shared/contracts";
 
-import CodeExecutorStrategy, { ExecutionResponse, OnProgress, RunResponse, Source } from "../types/CodeExecutorStrategy";
+import CodeExecutorStrategy, { ExecutionResponse, OnProgress, OutputsResponse, RunResponse, Source } from "../types/CodeExecutorStrategy";
 import createChecker from "../utils/checker";
 import { MAX_MESSAGE_LENGTH, MAX_RUN_TEXT_LENGTH, RUN_TIMEOUT_MS } from "../utils/constants";
 import toSolutionLines from "../utils/sourceLines";
@@ -12,9 +12,26 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
 
     /** Compiles a submission once, then runs it on each test case until one fails. */
     async judge(source: Source, testCases: TestCase[], onProgress: OnProgress) : Promise<ExecutionResponse> {
+        const checker = createChecker(source.checker, testCases.length);
+        try {
+            return await this.runTests(source, testCases, onProgress, (testCase, output) => checker.isCorrect(testCase, output));
+        } finally {
+            await checker.close();
+        }
+    }
+
+    /** Takes what the program prints as the right outputs. */
+    async collectOutputs(source: Source, testCases: TestCase[]) : Promise<OutputsResponse> {
+        const outputs: string[] = [];
+        const result = await this.runTests(source, testCases, () => {}, (_, output) => outputs.push(output.trimEnd()) > 0);
+        return result.verdict === "AC" ? { ...result, outputs } : result;
+    }
+
+    private async runTests(
+        source: Source, testCases: TestCase[], onProgress: OnProgress, isCorrect: (testCase: TestCase, output: string) => boolean | Promise<boolean>
+    ) : Promise<ExecutionResponse> {
         const total = testCases.length;
         const program = await Program.start(this.language, source.limits.timeMs ?? RUN_TIMEOUT_MS, total);
-        const checker = createChecker(source.checker, total);
 
         try {
             onProgress({ stage: "compiling" });
@@ -29,7 +46,7 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
                 const outcome = await program.run(testCase.input);
                 slowest = Math.max(slowest, outcome.timeMs);
 
-                const verdict = outcome.failure ?? (await checker.isCorrect(testCase, outcome.stdout) ? "AC" : "WA");
+                const verdict = outcome.failure ?? (await isCorrect(testCase, outcome.stdout) ? "AC" : "WA");
                 if(verdict !== "AC") {
                     const message = describeFailure({ ...outcome, stderr: this.explain(outcome.stderr, source) }, testCase, index + 1);
                     return { verdict, passed: index, total, timeMs: slowest, message };
@@ -37,7 +54,7 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
             }
             return { verdict: "AC", passed: total, total, timeMs: slowest, message: "" };
         } finally {
-            await Promise.all([program.destroy(), checker.close()]);
+            await program.destroy();
         }
     }
 

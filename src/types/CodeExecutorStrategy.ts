@@ -16,6 +16,9 @@ export type ExecutionResponse = {
     message: string
 };
 
+/** `outputs` has one for each test, if none of them went wrong. */
+export type OutputsResponse = ExecutionResponse & { outputs?: string[] };
+
 export type RunResponse = {
     status: "DONE" | "CE",
     message: string,
@@ -26,5 +29,6 @@ export type OnProgress = (progress: Progress) => void;
 
 export default interface CodeExecutorStrategy {
     judge(source: Source, testCases: TestCase[], onProgress: OnProgress) : Promise<ExecutionResponse>;
+    collectOutputs(source: Source, testCases: TestCase[]) : Promise<OutputsResponse>;
     run(source: Source, cases: { input: string, output?: string }[], onProgress: OnProgress) : Promise<RunResponse>;
 }
