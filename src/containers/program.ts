@@ -26,6 +26,16 @@ export type RunOutcome = CommandResult & {
     stopped: boolean
 };
 
+/** `wasKilled`: by the kernel, for using too much memory. */
+export function failureOf(result: CommandResult, wasKilled: boolean, outOfMemoryError?: string) : RunOutcome["failure"] {
+    const ranOutOfMemory = wasKilled || (outOfMemoryError !== undefined && result.stderr.includes(outOfMemoryError));
+    // A language runtime can take so long to crash that it is stopped before it is done
+    if(result.timedOut) return ranOutOfMemory ? "MLE" : "TLE";
+    if(result.outputExceeded) return "RE";
+    if(result.exitCode === 0) return undefined;
+    return ranOutOfMemory ? "MLE" : "RE";
+}
+
 /** One program in its own sandbox: compiled once, then run any number of times. */
 export default class Program {
     private oomKills = 0;
@@ -70,14 +80,10 @@ export default class Program {
     }
 
     private async findFailure(result: CommandResult) : Promise<RunOutcome["failure"]> {
-        if(result.timedOut) return "TLE";
-        if(result.outputExceeded) return "RE";
-        if(result.exitCode === 0) return undefined;
-        const oomKills = await this.sandbox.oomKillCount();
+        const oomKills = result.exitCode ? await this.sandbox.oomKillCount() : this.oomKills;
         const wasKilled = oomKills > this.oomKills;
         this.oomKills = oomKills;
-        const { outOfMemoryError } = this.language;
-        return wasKilled || (outOfMemoryError && result.stderr.includes(outOfMemoryError)) ? "MLE" : "RE";
+        return failureOf(result, wasKilled, this.language.outOfMemoryError);
     }
 
     destroy() : Promise<void> {
