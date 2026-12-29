@@ -28,7 +28,7 @@ export default class SubmissionJob implements IJob {
         );
 
         await evaluationQueueProducer({ submissionId, userId, rejudgeId, requestId, ...result });
-        logger.info({ submissionId, rejudgeId, language, verdict: result.verdict, passed: result.passed, total: result.total, timeMs: result.timeMs }, "judged");
+        logger.info({ submissionId, rejudgeId, language, verdict: result.verdict, passed: result.passed, total: result.total, timeMs: result.timeMs, memoryKb: result.memoryKb }, "judged");
     };
 
     private async judgingData() : Promise<Omit<JudgingData, "version">> {

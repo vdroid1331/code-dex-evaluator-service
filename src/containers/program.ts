@@ -1,6 +1,7 @@
 import { Limits } from "codedex-shared/contracts";
 
 import { COMPILE_TIMEOUT_MS, MB, RUN_MEMORY_MB } from "../utils/constants";
+import { measured, peakOf, READ_RESULTS } from "./memoryMeter";
 import ensureImage from "./pullImage";
 import Sandbox, { CommandResult } from "./sandbox";
 
@@ -58,9 +59,14 @@ export default class Program {
     }
 
     async run(input: string) : Promise<RunOutcome> {
-        const result = await this.sandbox.run(this.language.runCommand, this.timeoutMs, input);
+        const result = await this.sandbox.run(measured(this.language.runCommand), this.timeoutMs, input);
         const stopped = result.timedOut || result.outputExceeded;
         return { ...result, stopped, failure: await this.findFailure(result) };
+    }
+
+    /** The most memory that any run so far needed. Only a statistic, so it can be missing. */
+    async peakMemoryKb() : Promise<number | undefined> {
+        return peakOf((await this.sandbox.run(READ_RESULTS, 5000)).stdout);
     }
 
     private async findFailure(result: CommandResult) : Promise<RunOutcome["failure"]> {
