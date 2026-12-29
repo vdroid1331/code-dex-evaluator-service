@@ -29,6 +29,8 @@ export default function createContainer(imageName: string, lifetimeSeconds: numb
             MemorySwap: COMPILE_MEMORY_BYTES, // same as Memory, so there is no swap
             NanoCpus: 1e9, // 1 CPU
             PidsLimit: 64,
+            // No core dumps, which can take seconds. Linux ignores 0 if they are piped to a program, but not 1
+            Ulimits: [{ Name: "core", Soft: 1, Hard: 1 }],
             CapDrop: ["ALL"],
             SecurityOpt: ["no-new-privileges"],
         },

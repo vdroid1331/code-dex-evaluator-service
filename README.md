@@ -23,7 +23,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
 | `TLE` | A test ran longer than 2 s (4 s in all languages but C and C++). The container is killed |
-| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory |
+| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
 | `IE` | The judge itself failed three times |
@@ -44,7 +44,7 @@ Every 5 seconds it writes to Redis that it is there. The admin panel shows this,
 
 ## Sandbox
 
-No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox`. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
+No network, 1 CPU, 64 processes, no swap, no core dumps, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox`. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
 
 ## JavaScript and TypeScript
 
