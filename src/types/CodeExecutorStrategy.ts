@@ -20,6 +20,12 @@ export type ExecutionResponse = {
 /** `outputs` has one for each test, if none of them went wrong. */
 export type OutputsResponse = ExecutionResponse & { outputs?: string[] };
 
+/** What a program printed for one input, or what went wrong. */
+export type EachResult = { output: string, error?: undefined } | { output?: undefined, error: string };
+
+/** `results` has one for each input, if the program compiles. */
+export type EachResponse = { compileErrors: string } | { compileErrors?: undefined, results: EachResult[], slowestMs: number };
+
 export type RunResponse = {
     status: "DONE" | "CE",
     message: string,
@@ -31,5 +37,6 @@ export type OnProgress = (progress: Progress) => void;
 export default interface CodeExecutorStrategy {
     judge(source: Source, testCases: TestCase[], onProgress: OnProgress) : Promise<ExecutionResponse>;
     collectOutputs(source: Source, testCases: TestCase[]) : Promise<OutputsResponse>;
+    collectEach(source: Source, inputs: string[]) : Promise<EachResponse>;
     run(source: Source, cases: { input: string, output?: string }[], onProgress: OnProgress) : Promise<RunResponse>;
 }

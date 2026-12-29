@@ -1,6 +1,6 @@
 # CodeDex evaluator service
 
-Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes. Jobs from `ValidationQueue` are reference solutions of problems, which are checked before a problem is published or used to make the expected outputs. Their results go to the problem service.
+Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes. Jobs from `ValidationQueue` are reference solutions of problems, which are checked before a problem is published, or used to make expected outputs or whole tests. Code that makes the inputs of tests runs in a Python sandbox of its own, with 5 seconds and 512 MB, and one that fails doesn't stop the others. Their results go to the problem service.
 
 [codedex-infra](https://github.com/vdroid1331/codedex-infra) explains how to run it with the other services.
 
