@@ -47,3 +47,9 @@ test("lines outside the solution, and jobs without a position", () => {
     assert.equal(toSolutionLines("main.cpp:10:1: error\nmain.cpp:16:1: error", "main.cpp", "solution.cpp", position), "driver code:1: error\ndriver code:1: error");
     assert.equal(toSolutionLines("main.cpp:13:9: error", "main.cpp", "solution.cpp"), "main.cpp:13:9: error");
 });
+
+test("Node.js errors without its own frames", () => {
+    const text = "/sandbox/main.cjs:13\n  return a.b.c;\n             ^\n\nTypeError: no\n    at f (/sandbox/main.cjs:13:14)\n    at Object.<anonymous> (/sandbox/main.cjs:30:5)\n    at Module._compile (node:internal/modules/cjs/loader:1:2)\n\nNode.js v24.24.0\n";
+    assert.equal(toSolutionLines(text, "main.cjs", "solution.js", position), "solution.js:3\n  return a.b.c;\n             ^\n\nTypeError: no\n    at f (solution.js:3:14)\n");
+    assert.equal(toSolutionLines("main.ts:11\nlet x: = 3;\n       ^\n\nSyntaxError: no\n", "main.ts", "solution.ts", position), "solution.ts:1\nlet x: = 3;\n       ^\n\nSyntaxError: no\n");
+});

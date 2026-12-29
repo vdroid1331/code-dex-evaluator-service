@@ -1,3 +1,5 @@
+import { LANGUAGE_INFO } from "codedex-shared/contracts";
+
 import { CPP_IMAGE } from "../utils/constants";
 import BaseExecutor from "./baseExecutor";
 
@@ -9,6 +11,6 @@ export default class CppExecutor extends BaseExecutor {
         compileCommand: ["g++", "-std=c++17", "-O2", "-o", "main", "main.cpp"],
         runCommand: ["./main"],
         outOfMemoryError: "std::bad_alloc",
-        timeFactor: 1,
+        timeFactor: LANGUAGE_INFO.CPP.timeFactor,
     };
 }

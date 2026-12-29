@@ -14,7 +14,7 @@ export type LanguageConfig = {
     compileCommand: string[],
     runCommand: string[],
     /** Found in stderr when the language runtime reports running out of memory by itself. */
-    outOfMemoryError: string,
+    outOfMemoryError?: string,
     /** For slower languages: what the time limit of a problem is multiplied by. */
     timeFactor: number
 };
@@ -76,7 +76,8 @@ export default class Program {
         const oomKills = await this.sandbox.oomKillCount();
         const wasKilled = oomKills > this.oomKills;
         this.oomKills = oomKills;
-        return wasKilled || result.stderr.includes(this.language.outOfMemoryError) ? "MLE" : "RE";
+        const { outOfMemoryError } = this.language;
+        return wasKilled || (outOfMemoryError && result.stderr.includes(outOfMemoryError)) ? "MLE" : "RE";
     }
 
     destroy() : Promise<void> {

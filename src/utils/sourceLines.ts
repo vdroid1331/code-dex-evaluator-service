@@ -19,6 +19,7 @@ export default function toSolutionLines(
     };
     const file = `(?:/sandbox/)?${sourceFile.replace(".", "\\.")}`;
 
+    if(/\.(cjs|ts)$/.test(sourceFile)) text = cleanNodeError(text, new RegExp(`\\b${file}:(\\d+)`), toSolutionLine);
     return text
         // Python: a frame is its File line, then the indented code it shows
         .replace(new RegExp(`^ +File "${file}", line (\\d+)(.*)\\n((?: {4,}.*(?:\\n|$))*)`, "gm"), (_, line, rest, code) => {
@@ -48,4 +49,15 @@ export default function toSolutionLines(
             const number = toSolutionLine(line);
             return number === null ? "driver code" : `${solutionFile}:${number}`;
         });
+}
+
+/** Node.js also shows its own frames, its version and the code of the error. */
+function cleanNodeError(text: string, position: RegExp, toSolutionLine: (line: string) => number | null) : string {
+    return text
+        .replace(/^ {4}at .*(?:\n|$)/gm, frame => {
+            const line = frame.match(position)?.[1];
+            return line !== undefined && toSolutionLine(line) !== null ? frame : "";
+        })
+        .replace(/ \{\n {2}code: '\w+'\n\}/, "")
+        .replace(/\s*^Node\.js v[\d.]+\s*$/m, "\n");
 }

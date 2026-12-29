@@ -9,7 +9,7 @@ import serverConfig from "./config/serverConfig";
 import docker from "./containers/dockerClient";
 import ensureImage from "./containers/pullImage";
 import apiRouter from "./routes";
-import { CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE } from "./utils/constants";
+import { IMAGES } from "./utils/constants";
 import startHeartbeat from "./workers/heartbeat";
 import RunWorker from "./workers/RunWorker";
 import SampleWorker from "./workers/SampleWorker";
@@ -53,7 +53,7 @@ app.listen(serverConfig.PORT, () => {
   });
 
   // Pull images now, so that the first submission in each language doesn't have to wait
-  for(const image of [CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE]) {
+  for(const image of IMAGES) {
     ensureImage(image).catch(error => logger.error({ err: error }, `could not pull ${image}`));
   }
 });
