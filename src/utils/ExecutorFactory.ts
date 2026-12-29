@@ -1,5 +1,6 @@
 import { Language } from "codedex-shared/contracts";
 
+import CExecutor from "../containers/cExecutor";
 import CppExecutor from "../containers/cppExecutor";
 import JavaExecutor from "../containers/javaExecutor";
 import JavaScriptExecutor from "../containers/javaScriptExecutor";
@@ -9,6 +10,7 @@ import CodeExecutorStrategy from "../types/CodeExecutorStrategy";
 
 export default function createExecutor(codeLanguage: Language) : CodeExecutorStrategy {
     switch(codeLanguage) {
+        case "C": return new CExecutor();
         case "CPP": return new CppExecutor();
         case "JAVA": return new JavaExecutor();
         case "PYTHON": return new PythonExecutor();

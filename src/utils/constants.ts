@@ -1,5 +1,6 @@
 export const PYTHON_IMAGE = "python:3.12-slim";
 export const JAVA_IMAGE = "eclipse-temurin:21-jdk";
+/** For C, too */
 export const CPP_IMAGE = "gcc:14";
 // Exact, because older ones don't know --max-old-space-size-percentage
 export const NODE_IMAGE = "node:24.24.0-slim";

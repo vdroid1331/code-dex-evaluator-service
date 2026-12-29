@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in all languages but C++). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in all languages but C and C++). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -51,6 +51,10 @@ No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user
 Both run in Node.js. 70% of the memory is for its heap, so that running out of it is reported as `MLE`, and the stack is large enough for deep recursion. `require` works, `import` doesn't.
 
 Types in TypeScript are removed, but not checked: the real compiler would take seconds for each submission. Blanks replace the types, so lines and columns in errors stay right. Only code with enums and the like has to be rewritten, with a source map.
+
+## C
+
+C uses the image of C++. It has no exception for running out of memory, so only the kernel can tell, when it kills the program.
 
 ## Adding a language
 
