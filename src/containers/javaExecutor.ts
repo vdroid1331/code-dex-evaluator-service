@@ -1,3 +1,5 @@
+import { LANGUAGE_INFO } from "codedex-shared/contracts";
+
 import { JAVA_IMAGE } from "../utils/constants";
 import BaseExecutor from "./baseExecutor";
 
@@ -12,6 +14,6 @@ export default class JavaExecutor extends BaseExecutor {
         // Leaves room for the JVM's own memory inside the container limit
         runCommand: ["java", "-XX:-UsePerfData", "-XX:MaxRAMPercentage=70", "Main"],
         outOfMemoryError: "java.lang.OutOfMemoryError",
-        timeFactor: 2, // JVM startup
+        timeFactor: LANGUAGE_INFO.JAVA.timeFactor,
     };
 }

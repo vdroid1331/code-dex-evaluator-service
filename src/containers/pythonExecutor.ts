@@ -1,3 +1,5 @@
+import { LANGUAGE_INFO } from "codedex-shared/contracts";
+
 import { PYTHON_IMAGE } from "../utils/constants";
 import BaseExecutor from "./baseExecutor";
 
@@ -9,6 +11,6 @@ export default class PythonExecutor extends BaseExecutor {
         compileCommand: ["python3", "-m", "py_compile", "main.py"], // reports syntax errors as CE
         runCommand: ["python3", "main.py"],
         outOfMemoryError: "MemoryError",
-        timeFactor: 2, // interpreted
+        timeFactor: LANGUAGE_INFO.PYTHON.timeFactor,
     };
 }

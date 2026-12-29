@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s for Java and Python). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in all languages but C++). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -46,8 +46,18 @@ Every 5 seconds it writes to Redis that it is there. The admin panel shows this,
 
 No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox`. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
 
+## JavaScript and TypeScript
+
+Both run in Node.js. 70% of the memory is for its heap, so that running out of it is reported as `MLE`, and the stack is large enough for deep recursion. `require` works, `import` doesn't.
+
+Types in TypeScript are removed, but not checked: the real compiler would take seconds for each submission. Blanks replace the types, so lines and columns in errors stay right. Only code with enums and the like has to be rewritten, with a source map.
+
 ## Adding a language
 
-Extend `BaseExecutor` with an image that has Perl, a file name and the compile and run commands, then add it to `ExecutorFactory`. Also add it to `LANGUAGES` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and see `scripts/leetcode/README.md` in the problem service for its driver code.
+1. Add it to `LANGUAGES` and `LANGUAGE_INFO` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and update that in all services.
+2. Here, extend `BaseExecutor` with an image that has Perl, a file name and the compile and run commands. Then add it to `ExecutorFactory`, and the image to `IMAGES` in `utils/constants.ts`. `utils/sourceLines.ts` makes line numbers in its errors those of the solution.
+3. Write its driver code in `src/drivers` of the problem service, and solutions for the sample problems.
+4. Register it in `src/utils/monaco.ts` and `ClassicDescription.tsx` of the frontend, for colors in the editors.
+5. Add programs to `scripts/verdicts.js` of the submission service, and the image to `ci.yml` in codedex-infra.
 
 In Java, a problem's driver code has to put `main` in a class named `Main`.
