@@ -32,6 +32,10 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 
 A checker compares text, numbers with a tolerance, or lists in any order (`utils/compare.ts`). For anything else, a problem can bring a checker in Python, which runs in a sandbox of its own (`customChecker.ts`).
 
+## Memory
+
+An accepted verdict has `memoryKb`, the most that any test needed. The container's own counter includes the compiler, so a small Perl wrapper around the program (`memoryMeter.ts`) asks the kernel for the peak of that process alone. It takes about 5 ms per test, and is only a statistic: the limit is enforced by the container.
+
 ## When it stops
 
 On `SIGTERM` it finishes its current jobs first. If it crashes, their locks run out and the jobs start again in about 25 seconds, in this evaluator or another one. Containers it left behind remove themselves.
@@ -44,6 +48,6 @@ No network, 1 CPU, 64 processes, no swap, no Linux capabilities, a non-root user
 
 ## Adding a language
 
-Extend `BaseExecutor` with an image, a file name and the compile and run commands, then add it to `ExecutorFactory`. Also add it to `LANGUAGES` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and see `scripts/leetcode/README.md` in the problem service for its driver code.
+Extend `BaseExecutor` with an image that has Perl, a file name and the compile and run commands, then add it to `ExecutorFactory`. Also add it to `LANGUAGES` in [codedex-shared](https://github.com/vdroid1331/codedex-shared), and see `scripts/leetcode/README.md` in the problem service for its driver code.
 
 In Java, a problem's driver code has to put `main` in a class named `Main`.

@@ -13,6 +13,7 @@ export type ExecutionResponse = {
     passed: number,
     total: number,
     timeMs: number, // slowest test, including the overhead of starting the process
+    memoryKb?: number, // the most that any test needed, if all were passed
     message: string
 };
 

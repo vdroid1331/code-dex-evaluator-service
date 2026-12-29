@@ -52,7 +52,7 @@ export default abstract class BaseExecutor implements CodeExecutorStrategy {
                     return { verdict, passed: index, total, timeMs: slowest, message };
                 }
             }
-            return { verdict: "AC", passed: total, total, timeMs: slowest, message: "" };
+            return { verdict: "AC", passed: total, total, timeMs: slowest, memoryKb: await program.peakMemoryKb(), message: "" };
         } finally {
             await program.destroy();
         }
