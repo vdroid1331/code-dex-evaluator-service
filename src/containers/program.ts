@@ -20,7 +20,11 @@ export type LanguageConfig = {
     /** For slower languages: what the time limit of a problem is multiplied by. */
     timeFactor: number,
     /** If its memory can't be measured. */
-    hidesMemory?: boolean
+    hidesMemory?: boolean,
+    /** On top of the limit of a problem, if something else runs beside the program. */
+    extraMemoryMb?: number,
+    /** If it needs more than the usual space for files. That is in memory, too. */
+    diskMb?: number
 };
 
 export type RunOutcome = CommandResult & {
@@ -56,7 +60,8 @@ export default class Program {
         // Longer than it can ever take: it only matters if this process crashes
         const lifetimeMs = COMPILE_TIMEOUT_MS + runs * (timeoutMs + 15000) + 30000;
         await ensureImage(language.image);
-        return new Program(await Sandbox.start(language.image, Math.ceil(lifetimeMs / 1000)), language, timeoutMs);
+        const sandbox = await Sandbox.start(language.image, Math.ceil(lifetimeMs / 1000), language.diskMb);
+        return new Program(sandbox, language, timeoutMs);
     }
 
     /** Returns the compiler's errors, or null if there are none. */
@@ -73,7 +78,7 @@ export default class Program {
 
         // The compiler may itself have hit its limit, so only count kills from here on
         this.oomKills = await this.sandbox.oomKillCount();
-        await this.sandbox.setMemoryLimit(memoryMb * MB);
+        await this.sandbox.setMemoryLimit((memoryMb + (this.language.extraMemoryMb ?? 0)) * MB);
         this.memoryMb = memoryMb;
         return null;
     }

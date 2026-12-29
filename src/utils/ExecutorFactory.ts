@@ -5,6 +5,8 @@ import CppExecutor from "../containers/cppExecutor";
 import GoExecutor from "../containers/goExecutor";
 import JavaExecutor from "../containers/javaExecutor";
 import JavaScriptExecutor from "../containers/javaScriptExecutor";
+import MySqlExecutor from "../containers/mysqlExecutor";
+import PandasExecutor from "../containers/pandasExecutor";
 import PythonExecutor from "../containers/pythonExecutor";
 import SqlExecutor from "../containers/sqlExecutor";
 import TypeScriptExecutor from "../containers/typeScriptExecutor";
@@ -18,6 +20,8 @@ export default function createExecutor(codeLanguage: Language) : CodeExecutorStr
         case "JAVA": return new JavaExecutor();
         case "PYTHON": return new PythonExecutor();
         case "JAVASCRIPT": return new JavaScriptExecutor();
+        case "MYSQL": return new MySqlExecutor();
+        case "PANDAS": return new PandasExecutor();
         case "SQL": return new SqlExecutor();
         case "TYPESCRIPT": return new TypeScriptExecutor();
     }

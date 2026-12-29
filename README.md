@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript and SQL). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL and Pandas). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -48,7 +48,7 @@ Every 5 seconds it writes to Redis that it is there. The admin panel shows this,
 
 ## Sandbox
 
-No network, 1 CPU, 64 processes, no swap, no core dumps, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox`. Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
+No network, 1 CPU, 64 processes, no swap, no core dumps, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox` (192 MB for MySQL). Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
 
 ## JavaScript and TypeScript
 
@@ -68,13 +68,21 @@ Go doesn't come with a compiled standard library, and compiling it takes longer 
 
 Go wants all imports before any other code. So the driver code has those that solutions usually need, and a solution can't have its own.
 
-## SQL
+## SQL and Pandas
 
-A solution is a query, and each sandbox has its own PostgreSQL. The evaluator builds an image with an empty database that is ready to be copied (`POSTGRES_DOCKERFILE` in `utils/constants.ts`), so starting it takes a moment instead of seconds.
+Problems about tables have three languages. The input of a test is SQL that makes the tables, and the output is CSV with the names of the columns, and `NULL` for nothing.
 
-- Every test gets a new database. The input makes the tables, and the output is what the query finds, as CSV.
+**PostgreSQL** (`SQL`): a solution is a query, and each sandbox has its own server. The evaluator builds an image with an empty database that is ready to be copied (`POSTGRES_DOCKERFILE` in `utils/constants.ts`), so starting it takes a moment instead of seconds.
+
+- Every test gets a new database.
 - The user's role owns that database, but can't run programs, read files or become another role.
 - An error in the query is an `RE`, because PostgreSQL only finds errors when it runs. `memoryKb` is missing: only the client could be measured, not the server that does the work.
+
+**MySQL** (`MYSQL`) works the same. Its image has only the server of the official one, and a client in Python that writes the same CSV. Texts are compared exactly, so `'a'` is not `'A'`, as in the other two. The server needs 160 MB for itself, which are on top of the limit of a problem.
+
+**Pandas** (`PANDAS`): a solution is a function named `solve`. Its parameters are the names of the tables that it wants, as DataFrames, and it returns another one. The tables are made in SQLite, so an input has to be plain SQL that all three understand. Integers are `Int64`, decimals `float64`, dates `datetime64[ns]` and texts `str`. What a solution prints goes to stderr, and is no part of its answer.
+
+The three don't write everything alike: decimals can have more zeros (`1.50` and `1.5`), so such a problem has to compare numbers with a tolerance, and truth values differ (`t` and `1`).
 
 ## Adding a language
 
