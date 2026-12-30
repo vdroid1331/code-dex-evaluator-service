@@ -13,6 +13,7 @@ my $status = $?;
 my $usage = "\\0" x 144;
 if(syscall(-e "/lib64/ld-linux-x86-64.so.2" ? 98 : 165, -1, $usage) == 0 && open(my $file, ">>", "${RESULTS}")) {
     print $file((unpack "q18", $usage)[4], "\\n");
+    close($file); # else Perl would complain if the disk is full
 }
 exit($status & 127 ? 128 + ($status & 127) : $status >> 8);`;
 

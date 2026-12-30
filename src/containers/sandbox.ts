@@ -22,8 +22,8 @@ export type CommandResult = {
 export default class Sandbox {
     private constructor(private readonly container: Docker.Container) {}
 
-    static async start(imageName: string, lifetimeSeconds: number) : Promise<Sandbox> {
-        const container = await createContainer(imageName, lifetimeSeconds);
+    static async start(imageName: string, lifetimeSeconds: number, diskMb?: number) : Promise<Sandbox> {
+        const container = await createContainer(imageName, lifetimeSeconds, diskMb);
         const sandbox = new Sandbox(container);
         try {
             await container.start();

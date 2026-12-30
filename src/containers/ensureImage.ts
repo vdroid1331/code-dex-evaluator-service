@@ -8,6 +8,7 @@ import { DOCKERFILES } from "../utils/constants";
 import docker from "./dockerClient";
 
 const ready = new Map<string, Promise<void>>();
+let lastBuild = Promise.resolve();
 
 async function getIfMissing(imageName: string) : Promise<void> {
     try {
@@ -23,7 +24,14 @@ async function getIfMissing(imageName: string) : Promise<void> {
     logger.info(`Got ${imageName}`);
 }
 
-async function build(imageName: string, dockerfile: string) : Promise<void> {
+/** One after the other: cleaning up after one could remove what another still needs. */
+function build(imageName: string, dockerfile: string) : Promise<void> {
+    const building = lastBuild.then(() => buildNow(imageName, dockerfile));
+    lastBuild = building.catch(() => {});
+    return building;
+}
+
+async function buildNow(imageName: string, dockerfile: string) : Promise<void> {
     const context = pack();
     context.entry({ name: "Dockerfile" }, dockerfile);
     context.finalize();

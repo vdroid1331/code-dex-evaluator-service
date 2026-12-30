@@ -1,4 +1,4 @@
-import { COMPILE_MEMORY_BYTES, SANDBOX_DISK } from "../utils/constants";
+import { COMPILE_MEMORY_BYTES, SANDBOX_DISK_MB } from "../utils/constants";
 import docker from "./dockerClient";
 
 const SANDBOX_USER = 1000;
@@ -9,7 +9,7 @@ export const SANDBOX_DIR = "/sandbox";
  * are run inside it, and removes itself after `lifetimeSeconds` even if this
  * process has crashed.
  */
-export default function createContainer(imageName: string, lifetimeSeconds: number) {
+export default function createContainer(imageName: string, lifetimeSeconds: number, diskMb = SANDBOX_DISK_MB) {
     const owner = `uid=${SANDBOX_USER},gid=${SANDBOX_USER},mode=755`;
     return docker.createContainer({
         Image: imageName,
@@ -24,7 +24,7 @@ export default function createContainer(imageName: string, lifetimeSeconds: numb
             NetworkMode: "none",
             ReadonlyRootfs: true,
             // The only place that can be written to. It is in memory, and counts towards the limit
-            Tmpfs: { [SANDBOX_DIR]: `rw,exec,nosuid,nodev,size=${SANDBOX_DISK},${owner}` },
+            Tmpfs: { [SANDBOX_DIR]: `rw,exec,nosuid,nodev,size=${diskMb}m,${owner}` },
             Memory: COMPILE_MEMORY_BYTES, // lowered before the submission runs
             MemorySwap: COMPILE_MEMORY_BYTES, // same as Memory, so there is no swap
             NanoCpus: 1e9, // 1 CPU
