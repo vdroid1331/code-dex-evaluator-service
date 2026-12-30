@@ -14,6 +14,7 @@ def fail(message, code=1):
     print(message, file=sys.stderr)
     sys.exit(code)
 
+import numpy as np
 import pandas as pd
 
 def column_type(declared):
@@ -65,7 +66,7 @@ except Exception as error:
     fail(f"{error}\nThe tables could not be made", 4)
 
 try:
-    solution = {"__name__": "solution"}
+    solution = {"__name__": "solution", "np": np, "pd": pd}
     exec(compile(open("main.py").read(), "main.py", "exec"), solution)
     solve = solution.get("solve")
     if not callable(solve): fail("There is no function named solve")
