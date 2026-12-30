@@ -58,7 +58,7 @@ Types in TypeScript are removed, but not checked: the real compiler would take s
 
 ## C
 
-C uses the image of C++. It has no exception for running out of memory, so only the kernel can tell, when it kills the program.
+C++ is compiled as C++23, as on LeetCode. C uses the image of C++. It has no exception for running out of memory, so only the kernel can tell, when it kills the program.
 
 ## Go
 
@@ -78,7 +78,7 @@ Problems about tables have three languages. The input of a test is SQL that make
 - The user's role owns that database, but can't run programs, read files or become another role.
 - An error in the query is an `RE`, because PostgreSQL only finds errors when it runs. `memoryKb` is missing: only the client could be measured, not the server that does the work.
 
-**MySQL** (`MYSQL`) works the same. Its image has only the server of the official one, and a client in Python that writes the same CSV. Texts are compared exactly, so `'a'` is not `'A'`, as in the other two. The server needs 160 MB for itself, which are on top of the limit of a problem.
+**MySQL** (`MYSQL`) works the same. Its image has only the server of the official one, and a client in Python that writes the same CSV. Texts are compared exactly, so `'a'` is not `'A'`, as in the other two. As on LeetCode, names of tables can be written in any case, and a query with `GROUP BY` can select other columns. The server needs 160 MB for itself, which are on top of the limit of a problem.
 
 **Pandas** (`PANDAS`): a solution is a function named `solve`. Its parameters are the names of the tables that it wants, as DataFrames, and it returns another one. The tables are made in SQLite, so an input has to be plain SQL that all three understand. Integers are `Int64`, decimals `float64`, dates `datetime64[ns]` and texts `str`. What a solution prints goes to stderr, and is no part of its answer.
 

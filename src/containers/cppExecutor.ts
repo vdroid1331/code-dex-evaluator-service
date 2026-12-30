@@ -8,7 +8,7 @@ export default class CppExecutor extends BaseExecutor {
         image: CPP_IMAGE,
         sourceFile: "main.cpp",
         solutionFile: "solution.cpp",
-        compileCommand: ["g++", "-std=c++17", "-O2", "-o", "main", "main.cpp"],
+        compileCommand: ["g++", "-std=c++23", "-O2", "-o", "main", "main.cpp"],
         runCommand: ["./main"],
         outOfMemoryError: "std::bad_alloc",
         timeFactor: LANGUAGE_INFO.CPP.timeFactor,

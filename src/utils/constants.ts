@@ -40,7 +40,8 @@ RUN initdb --pgdata /usr/local/pgdata --username postgres --auth trust --encodin
 
 // The official image has neither Perl nor Python, so only the server is taken from it. Its database is
 // ready to be copied, too, with files as small as MySQL lets them be. Texts are compared as in the
-// other languages: 'a' is not 'A'.
+// other languages: 'a' is not 'A'. As on LeetCode, names of tables can be written in any case, and GROUP BY
+// doesn't need every column.
 const MYSQL_DOCKERFILE = `
 FROM mysql:9.7 AS build
 LABEL codedex.temporary=true
@@ -52,6 +53,7 @@ RUN mkdir -p /out/sbin /out/lib64/mysql/plugin /out/share/mysql-9.7/english && c
  && printf '%s\\n' "[mysqld]" "basedir = /usr/local/mysql" "datadir = /sandbox/data" "socket = /sandbox/mysql.sock" "log-error = /sandbox/mysql.log" \\
         "pid-file = /sandbox/mysql.pid" "tmpdir = /sandbox" "skip-networking" "mysqlx = OFF" "secure-file-priv = NULL" "event-scheduler = OFF" \\
         "character-set-server = utf8mb4" "collation-server = utf8mb4_0900_bin" "default-time-zone = +00:00" "cte-max-recursion-depth = 1000000" \\
+        "lower-case-table-names = 1" "sql-mode = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION" \\
         "performance-schema = OFF" "skip-log-bin" "max-connections = 5" "table-open-cache = 64" "innodb-buffer-pool-size = 16M" "temptable-max-ram = 16M" \\
         "innodb-log-buffer-size = 1M" "innodb-redo-log-capacity = 8M" "innodb-doublewrite = OFF" "innodb-flush-method = nosync" \\
         "innodb-flush-log-at-trx-commit = 0" "innodb-use-native-aio = OFF" "innodb-autoextend-increment = 1" \\
