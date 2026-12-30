@@ -1,5 +1,6 @@
 import { Job } from "bullmq";
 
+import logger from "../config/logger";
 import { IJob } from "../types/bullMqJobDefinition";
 
 export default class SampleJob implements IJob {
@@ -11,17 +12,10 @@ export default class SampleJob implements IJob {
     }
 
     handle = (job?: Job) => {
-        console.log("Handler of the job called");
-        console.log(this.payload);
-        if(job) {
-            console.log(job.name, job.id, job.data);
-        }
+        logger.debug({ jobId: job?.id }, "handling a sample job");
     };
 
     failed = (job?: Job) : void => {
-        console.log("Job failed");
-        if(job) {
-            console.log(job.id);
-        }
+        logger.debug({ jobId: job?.id }, "a sample job failed");
     };
 }
