@@ -11,6 +11,8 @@ export type LanguageConfig = {
     sourceFile: string,
     /** What error messages call the user's part of the source file. */
     solutionFile: string,
+    /** Changes the source file, but not the numbers of its lines. */
+    prepareCode?: (code: string) => string,
     /** Runs first, for what a program needs around it. If it fails, that is the fault of the judge. */
     startCommand?: string[],
     compileCommand: string[],
@@ -66,12 +68,12 @@ export default class Program {
 
     /** Returns the compiler's errors, or null if there are none. */
     async compile(code: string, { memoryMb = RUN_MEMORY_MB }: Limits) : Promise<string | null> {
-        const { sourceFile, startCommand, compileCommand } = this.language;
+        const { sourceFile, startCommand, prepareCode, compileCommand } = this.language;
         if(startCommand) {
             const { exitCode, stderr } = await this.sandbox.run(startCommand, COMPILE_TIMEOUT_MS);
             if(exitCode !== 0) throw new Error(`Could not prepare the sandbox: ${stderr}`);
         }
-        await this.sandbox.writeFiles({ [sourceFile]: code });
+        await this.sandbox.writeFiles({ [sourceFile]: prepareCode?.(code) ?? code });
         const compiled = await this.sandbox.run(compileCommand, COMPILE_TIMEOUT_MS);
         if(compiled.timedOut) return "Compilation took too long";
         if(compiled.exitCode !== 0) return compiled.stderr || compiled.stdout || "Compilation failed";

@@ -1,6 +1,7 @@
 import { LANGUAGE_INFO } from "codedex-shared/contracts";
 
 import { GO_IMAGE } from "../utils/constants";
+import addGoImports from "../utils/goImports";
 import BaseExecutor from "./baseExecutor";
 
 const GO = "/usr/local/go";
@@ -10,6 +11,7 @@ export default class GoExecutor extends BaseExecutor {
         image: GO_IMAGE,
         sourceFile: "main.go",
         solutionFile: "solution.go",
+        prepareCode: addGoImports,
         // What `go build` does, but without looking for changes in the standard library
         compileCommand: ["sh", "-c", `${GO}/bin/compile -p main -importcfg ${GO}/importcfg -pack -o main.a main.go`
             + ` && ${GO}/bin/link -importcfg ${GO}/importcfg -s -w -o main main.a`],

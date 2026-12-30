@@ -1,20 +1,61 @@
 import { createHash } from "node:crypto";
 
-export const PYTHON_IMAGE = "python:3.12-slim";
-export const JAVA_IMAGE = "eclipse-temurin:21-jdk";
-/** For C, too */
+import { JAVA_PAIR, JAVAFX_PAIR, NODE_LIBRARIES, SITE_CUSTOMIZE } from "./libraryFiles";
+
 export const CPP_IMAGE = "gcc:14";
-// Exact, because older ones don't know --max-old-space-size-percentage
-export const NODE_IMAGE = "node:24.24.0-slim";
+const PYTHON = "python:3.12-slim";
+
+// The libraries that LeetCode has, too. Each language finds them without an import.
+const PYTHON_BUILD = {
+    dockerfile: `
+FROM ${PYTHON}
+RUN pip install --no-cache-dir sortedcontainers==2.4.0 numpy==2.6.0
+COPY sitecustomize.py /usr/local/lib/python3.12/site-packages/
+RUN python3 -m compileall -q /usr/local/lib/python3.12/site-packages/sitecustomize.py
+ENV OPENBLAS_NUM_THREADS=1
+`,
+    files: { "sitecustomize.py": SITE_CUSTOMIZE }
+};
+
+// The version is exact, because older ones don't know --max-old-space-size-percentage
+const NODE_BUILD = {
+    dockerfile: `
+FROM node:24.24.0-slim
+RUN npm install --global --ignore-scripts --no-audit --no-fund lodash@4.18.1 datastructures-js@13.0.0 && npm cache clean --force
+ENV NODE_PATH=/usr/local/lib/node_modules
+COPY libraries.cjs /usr/local/lib/
+`,
+    files: { "libraries.cjs": NODE_LIBRARIES }
+};
+
+const JAVA_BUILD = {
+    dockerfile: `
+FROM eclipse-temurin:21-jdk
+COPY Pair.java JavaFxPair.java /usr/local/libraries/
+RUN cd /usr/local/libraries && mkdir fx && mv JavaFxPair.java fx/Pair.java && javac -d . Pair.java fx/Pair.java && rm -r Pair.java fx
+`,
+    files: { "Pair.java": JAVA_PAIR, "JavaFxPair.java": JAVAFX_PAIR }
+};
+
+const C_BUILD = {
+    dockerfile: `
+FROM ${CPP_IMAGE}
+RUN curl --fail --silent --show-error --location --output /usr/local/include/uthash.h https://raw.githubusercontent.com/troydhanson/uthash/v2.4.0/src/uthash.h \\
+ && echo "1636295b3b97fe8b7b76677bba2de782b0daef5d5f0fa26c471d39967c505d3b  /usr/local/include/uthash.h" | sha256sum --check
+`
+};
 
 // Go comes without a compiled standard library, and compiling it takes longer than any submission may.
 // So the evaluator builds an image that has it, with the compiler and the linker but nothing else.
+// Both versions of gods are in it: solutions for LeetCode use either.
 const GO_DOCKERFILE = `
 FROM golang:1.27.5-alpine AS build
 LABEL codedex.temporary=true
 ENV CGO_ENABLED=0
-RUN mkdir -p /out/bin /out/lib && cd "$(go env GOROOT)/src" \\
- && go list -export -f '{{if .Export}}{{.ImportPath}} {{.Export}}{{end}}' std > /tmp/packages \\
+RUN mkdir -p /out/bin /out/lib /libraries && cd /libraries && go mod init libraries \\
+ && go get github.com/emirpasic/gods@v1.18.1 github.com/emirpasic/gods/v2@v2.0.0-alpha \\
+ && go list -export -f '{{if .Export}}{{.ImportPath}} {{.Export}}{{end}}' std \\
+        $(go list github.com/emirpasic/gods/... github.com/emirpasic/gods/v2/... | grep -vE '/(examples|testutils)' | sort -u) > /tmp/packages \\
  && while read -r name file; do \\
         saved="lib/$(echo "$name" | tr / _).a"; \\
         cp "$file" "/out/$saved" && echo "packagefile $name=/usr/local/go/$saved" >> /out/importcfg || exit 1; \\
@@ -59,7 +100,7 @@ RUN mkdir -p /out/sbin /out/lib64/mysql/plugin /out/share/mysql-9.7/english && c
         "innodb-flush-log-at-trx-commit = 0" "innodb-use-native-aio = OFF" "innodb-autoextend-increment = 1" \\
         "innodb-data-file-path = ibdata1:5M:autoextend" "innodb-temp-data-file-path = ibtmp1:12M:autoextend" > my.cnf
 
-FROM ${PYTHON_IMAGE}
+FROM ${PYTHON}
 RUN pip install --no-cache-dir pymysql==1.2.4 && useradd --uid 1000 --no-create-home sandbox && install -d -o sandbox /sandbox
 COPY --from=build --chown=1000 /out /usr/local/mysql
 USER sandbox
@@ -69,23 +110,33 @@ RUN cd /usr/local/mysql && sbin/mysqld --defaults-file=my.cnf --datadir=/usr/loc
 
 // One thread each, because a submission has one CPU
 const PANDAS_DOCKERFILE = `
-FROM ${PYTHON_IMAGE}
+FROM ${PYTHON}
 RUN pip install --no-cache-dir pandas==3.1.2 numpy==2.6.0
 ENV OPENBLAS_NUM_THREADS=1
 `;
 
-/** Another Dockerfile makes another name, and so a new image. */
-const nameOf = (name: string, dockerfile: string) => `${name}:${createHash("sha256").update(dockerfile).digest("hex").slice(0, 12)}`;
-export const GO_IMAGE = nameOf("codedex-go", GO_DOCKERFILE);
-export const POSTGRES_IMAGE = nameOf("codedex-postgres", POSTGRES_DOCKERFILE);
-export const MYSQL_IMAGE = nameOf("codedex-mysql", MYSQL_DOCKERFILE);
-export const PANDAS_IMAGE = nameOf("codedex-pandas", PANDAS_DOCKERFILE);
+type Build = { dockerfile: string, files?: Record<string, string> };
 
 /** Images that are built here. All others are pulled. */
-export const DOCKERFILES: Record<string, string> = {
-    [GO_IMAGE]: GO_DOCKERFILE, [POSTGRES_IMAGE]: POSTGRES_DOCKERFILE, [MYSQL_IMAGE]: MYSQL_DOCKERFILE, [PANDAS_IMAGE]: PANDAS_DOCKERFILE
-};
-export const IMAGES = [CPP_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE];
+export const BUILDS: Record<string, Build> = {};
+
+/** Another Dockerfile or file makes another name, and so a new image. */
+function built(name: string, build: Build) : string {
+    const hash = createHash("sha256").update([build.dockerfile, ...Object.values(build.files ?? {})].join("")).digest("hex");
+    const image = `${name}:${hash.slice(0, 12)}`;
+    BUILDS[image] = build;
+    return image;
+}
+export const C_IMAGE = built("codedex-c", C_BUILD);
+export const JAVA_IMAGE = built("codedex-java", JAVA_BUILD);
+export const PYTHON_IMAGE = built("codedex-python", PYTHON_BUILD);
+export const NODE_IMAGE = built("codedex-node", NODE_BUILD);
+export const GO_IMAGE = built("codedex-go", { dockerfile: GO_DOCKERFILE });
+export const POSTGRES_IMAGE = built("codedex-postgres", { dockerfile: POSTGRES_DOCKERFILE });
+export const MYSQL_IMAGE = built("codedex-mysql", { dockerfile: MYSQL_DOCKERFILE });
+export const PANDAS_IMAGE = built("codedex-pandas", { dockerfile: PANDAS_DOCKERFILE });
+
+export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE];
 
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
