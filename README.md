@@ -75,6 +75,10 @@ Types in TypeScript are removed, but not checked: the real compiler would take s
 
 C++ is compiled as C++23, as on LeetCode. C uses the same compiler. It has no exception for running out of memory, so only the kernel can tell, when it kills the program.
 
+## Java
+
+Java wants all imports before the first class, but a solution can come after `ListNode` or `TreeNode` of the driver code. So `utils/javaImports.ts` moves its imports to the first line.
+
 ## Go
 
 Go doesn't come with a compiled standard library, and compiling it takes longer than a submission may. So the evaluator builds an image that has it, together with the compiler and the linker (`GO_DOCKERFILE` in `utils/constants.ts`). This takes less than a minute, once, and again after the Dockerfile has changed. A submission then compiles in less than 0.1 s.
