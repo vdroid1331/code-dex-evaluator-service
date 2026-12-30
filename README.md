@@ -23,7 +23,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
 | `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL and Pandas). The container is killed |
-| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself |
+| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself. Too many threads in Java are an `RE`, although Java calls that out of memory, too |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
 | `IE` | The judge itself failed three times |

@@ -21,3 +21,9 @@ test("running out of memory counts even if the crash took until the time limit",
     // C has no such message
     assert.equal(failureOf({ ...stopped, timedOut: true, stderr: OUT_OF_MEMORY }, false), "TLE");
 });
+
+test("too many threads are not too much memory", () => {
+    const stderr = "java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached";
+    assert.equal(failureOf({ ...result, exitCode: 1, stderr }, false, "java.lang.OutOfMemoryError"), "RE");
+    assert.equal(failureOf({ ...result, exitCode: 1, stderr: "java.lang.OutOfMemoryError: Java heap space" }, false, "java.lang.OutOfMemoryError"), "MLE");
+});
