@@ -115,6 +115,13 @@ RUN pip install --no-cache-dir pandas==3.1.2 numpy==2.6.0
 ENV OPENBLAS_NUM_THREADS=1
 `;
 
+// The build for processors only, which is a fraction of the one for graphics cards
+const PYTORCH_DOCKERFILE = `
+FROM ${PYTHON}
+RUN pip install --no-cache-dir numpy==2.6.0 && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+`;
+
 // What scripts on LeetCode use, too: Debian has the rest, but only a small awk
 const BASH_DOCKERFILE = `
 FROM debian:trixie-slim
@@ -143,8 +150,9 @@ export const POSTGRES_IMAGE = built("codedex-postgres", { dockerfile: POSTGRES_D
 export const MYSQL_IMAGE = built("codedex-mysql", { dockerfile: MYSQL_DOCKERFILE });
 export const PANDAS_IMAGE = built("codedex-pandas", { dockerfile: PANDAS_DOCKERFILE });
 export const BASH_IMAGE = built("codedex-bash", { dockerfile: BASH_DOCKERFILE });
+export const PYTORCH_IMAGE = built("codedex-pytorch", { dockerfile: PYTORCH_DOCKERFILE });
 
-export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE, BASH_IMAGE];
+export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE, BASH_IMAGE, PYTORCH_IMAGE];
 
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
