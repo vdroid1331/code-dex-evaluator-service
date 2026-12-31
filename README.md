@@ -22,8 +22,8 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL and Pandas). The container is killed |
-| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself |
+| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL, Pandas and Bash). The container is killed |
+| `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself. Too many threads in Java are an `RE`, although Java calls that out of memory, too |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
 | `IE` | The judge itself failed three times |
@@ -62,6 +62,7 @@ Solutions find the libraries that LeetCode has, without an import. The evaluator
 | JavaScript, TypeScript | [Lodash](https://lodash.com) as `_`, and of [datastructures-js](https://github.com/datastructures-js) `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue`, `Queue`, `Deque`, `Stack`, `Heap`, `MinHeap`, `MaxHeap`, `LinkedList`, `DoublyLinkedList`, `BinarySearchTree` and `AvlTree`. They are only loaded when a program uses them |
 | Go | [gods](https://github.com/emirpasic/gods), in versions 1 and 2 |
 | Pandas | NumPy as `np` |
+| Bash | GNU `awk`, `sed`, `grep` and coreutils, `bc`, `column`, `rev` and Perl |
 
 A solution can define or import something with the same name.
 
@@ -102,6 +103,14 @@ Problems about tables have three languages. The input of a test is SQL that make
 **Pandas** (`PANDAS`): a solution is a function named `solve`. Its parameters are the names of the tables that it wants, as DataFrames, and it returns another one. The tables are made in SQLite, so an input has to be plain SQL that all three understand. Integers are `Int64`, decimals `float64`, dates `datetime64[ns]` and texts `str`. What a solution prints goes to stderr, and is no part of its answer.
 
 The three don't write everything alike: decimals can have more zeros (`1.50` and `1.5`), so such a problem has to compare numbers with a tolerance, and truth values differ (`t` and `1`).
+
+## Bash
+
+Problems about files have one language, Bash. The input of a test is what is in the file, and the code before a solution saves it, such as `sed '$a\' > words.txt` (`scriptStart` in codedex-shared). The answer is what the script prints.
+
+- Syntax errors are found before the first test, with `bash -n`, so they are a `CE`.
+- A script ends with the exit code of its last command. 1 is no crash, because `grep` says it when it finds nothing. Any other is an `RE`, such as 127 for a command that doesn't exist.
+- If the kernel stops a command in the middle for using too much memory, and the script goes on, only its wrong answer is noticed.
 
 ## Adding a language
 

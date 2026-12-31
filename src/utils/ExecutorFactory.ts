@@ -1,5 +1,6 @@
 import { Language } from "codedex-shared/contracts";
 
+import BashExecutor from "../containers/bashExecutor";
 import CExecutor from "../containers/cExecutor";
 import CppExecutor from "../containers/cppExecutor";
 import GoExecutor from "../containers/goExecutor";
@@ -14,6 +15,7 @@ import CodeExecutorStrategy from "../types/CodeExecutorStrategy";
 
 export default function createExecutor(codeLanguage: Language) : CodeExecutorStrategy {
     switch(codeLanguage) {
+        case "BASH": return new BashExecutor();
         case "C": return new CExecutor();
         case "CPP": return new CppExecutor();
         case "GO": return new GoExecutor();

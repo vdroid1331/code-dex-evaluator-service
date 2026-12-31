@@ -10,7 +10,6 @@ export const validate = (schema: ZodType) => (req: Request, res: Response, next:
         next();
 
     } catch (error) {
-        console.log(error);
         return res.status(400).json({
             success: false,
             message: 'Invalid request params received',

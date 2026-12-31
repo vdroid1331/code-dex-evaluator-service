@@ -38,7 +38,9 @@ export type RunOutcome = CommandResult & {
 
 /** `wasKilled`: by the kernel, for using too much memory. */
 export function failureOf(result: CommandResult, wasKilled: boolean, outOfMemoryError?: string) : RunOutcome["failure"] {
-    const ranOutOfMemory = wasKilled || (outOfMemoryError !== undefined && result.stderr.includes(outOfMemoryError));
+    // Java says the same when a program starts too many threads
+    const reported = outOfMemoryError !== undefined && result.stderr.includes(outOfMemoryError) && !result.stderr.includes("unable to create native thread");
+    const ranOutOfMemory = wasKilled || reported;
     // A language runtime can take so long to crash that it is stopped before it is done
     if(result.timedOut) return ranOutOfMemory ? "MLE" : "TLE";
     if(result.outputExceeded) return "RE";

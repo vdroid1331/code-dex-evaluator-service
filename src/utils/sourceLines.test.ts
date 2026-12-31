@@ -66,3 +66,10 @@ test("Go errors without the frames of the driver", () => {
         "runtime: goroutine stack exceeds 1-byte limit\nfatal error: stack overflow\n\ngoroutine 1 [running]:\nmain.rec(...)\n\tsolution.go:3\n"
     );
 });
+
+test("Bash errors, also those after the last line", () => {
+    const fix = (text: string) => toSolutionLines(text, "main.sh", "solution.sh", position);
+    assert.equal(fix("main.sh: line 12: foo: command not found\n"), "solution.sh: line 2: foo: command not found\n");
+    assert.equal(fix("main.sh: line 13: syntax error near unexpected token `fi'\nmain.sh: line 13: `fi'\n"), "solution.sh: line 3: syntax error near unexpected token `fi'\nsolution.sh: line 3: `fi'\n");
+    assert.equal(fix("main.sh: line 16: syntax error: unexpected end of file from `if' command on line 12\n"), "solution.sh: line 5: syntax error: unexpected end of file from `if' command on line 2\n");
+});

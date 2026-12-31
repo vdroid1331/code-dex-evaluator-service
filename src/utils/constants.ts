@@ -115,6 +115,13 @@ RUN pip install --no-cache-dir pandas==3.1.2 numpy==2.6.0
 ENV OPENBLAS_NUM_THREADS=1
 `;
 
+// What scripts on LeetCode use, too: Debian has the rest, but only a small awk
+const BASH_DOCKERFILE = `
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install --yes --no-install-recommends gawk bc bsdextrautils && rm -r /var/lib/apt/lists/*
+ENV LANG=C.UTF-8
+`;
+
 type Build = { dockerfile: string, files?: Record<string, string> };
 
 /** Images that are built here. All others are pulled. */
@@ -135,8 +142,9 @@ export const GO_IMAGE = built("codedex-go", { dockerfile: GO_DOCKERFILE });
 export const POSTGRES_IMAGE = built("codedex-postgres", { dockerfile: POSTGRES_DOCKERFILE });
 export const MYSQL_IMAGE = built("codedex-mysql", { dockerfile: MYSQL_DOCKERFILE });
 export const PANDAS_IMAGE = built("codedex-pandas", { dockerfile: PANDAS_DOCKERFILE });
+export const BASH_IMAGE = built("codedex-bash", { dockerfile: BASH_DOCKERFILE });
 
-export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE];
+export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE, BASH_IMAGE];
 
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
