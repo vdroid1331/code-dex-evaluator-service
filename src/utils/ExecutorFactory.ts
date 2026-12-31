@@ -9,6 +9,7 @@ import JavaScriptExecutor from "../containers/javaScriptExecutor";
 import MySqlExecutor from "../containers/mysqlExecutor";
 import PandasExecutor from "../containers/pandasExecutor";
 import PythonExecutor from "../containers/pythonExecutor";
+import PyTorchExecutor from "../containers/pyTorchExecutor";
 import SqlExecutor from "../containers/sqlExecutor";
 import TypeScriptExecutor from "../containers/typeScriptExecutor";
 import CodeExecutorStrategy from "../types/CodeExecutorStrategy";
@@ -24,6 +25,7 @@ export default function createExecutor(codeLanguage: Language) : CodeExecutorStr
         case "JAVASCRIPT": return new JavaScriptExecutor();
         case "MYSQL": return new MySqlExecutor();
         case "PANDAS": return new PandasExecutor();
+        case "PYTORCH": return new PyTorchExecutor();
         case "SQL": return new SqlExecutor();
         case "TYPESCRIPT": return new TypeScriptExecutor();
     }

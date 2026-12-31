@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL, Pandas and Bash). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL, Pandas and Bash, 8 s in PyTorch). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself. Too many threads in Java are an `RE`, although Java calls that out of memory, too |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -62,6 +62,7 @@ Solutions find the libraries that LeetCode has, without an import. The evaluator
 | JavaScript, TypeScript | [Lodash](https://lodash.com) as `_`, and of [datastructures-js](https://github.com/datastructures-js) `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue`, `Queue`, `Deque`, `Stack`, `Heap`, `MinHeap`, `MaxHeap`, `LinkedList`, `DoublyLinkedList`, `BinarySearchTree` and `AvlTree`. They are only loaded when a program uses them |
 | Go | [gods](https://github.com/emirpasic/gods), in versions 1 and 2 |
 | Pandas | NumPy as `np` |
+| PyTorch | `torch`, `nn` and `F`, but no NumPy without an `import` |
 | Bash | GNU `awk`, `sed`, `grep` and coreutils, `bc`, `column`, `rev` and Perl |
 
 A solution can define or import something with the same name.
@@ -111,6 +112,14 @@ Problems about files have one language, Bash. The input of a test is what is in 
 - Syntax errors are found before the first test, with `bash -n`, so they are a `CE`.
 - A script ends with the exit code of its last command. 1 is no crash, because `grep` says it when it finds nothing. Any other is an `RE`, such as 127 for a command that doesn't exist.
 - If the kernel stops a command in the middle for using too much memory, and the script goes on, only its wrong answer is noticed.
+
+## Machine learning
+
+Problems about machine learning are functions in Python, with NumPy (`PYTHON`) or in PyTorch (`PYTORCH`). Each argument is a line of JSON, which the driver code turns into arrays or tensors.
+
+- What a solution prints goes to stderr, as in Pandas, so it is no part of its answer.
+- PyTorch is the build for processors only, a small part of the one for graphics cards. Numbers have double precision, unless a solution asks for less.
+- Loading it takes a second or two for each test, so it has 8 s, and 256 MB on top of the limit of a problem.
 
 ## Adding a language
 
