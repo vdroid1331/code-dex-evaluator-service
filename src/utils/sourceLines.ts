@@ -21,6 +21,7 @@ export default function toSolutionLines(
 
     if(/\.(cjs|ts)$/.test(sourceFile)) text = cleanNodeError(text, new RegExp(`\\b${file}:(\\d+)`), toSolutionLine);
     if(sourceFile.endsWith(".go")) text = cleanGoError(text, new RegExp(`${file}:(\\d+)`), toSolutionLine);
+    if(sourceFile.endsWith(".sh")) text = cleanBashError(text, new RegExp(`^${file}: line (\\d+)`, "gm"), solutionFile, position);
     return text
         // Python: a frame is its File line, then the indented code it shows
         .replace(new RegExp(`^ +File "${file}", line (\\d+)(.*)\\n((?: {4,}.*(?:\\n|$))*)`, "gm"), (_, line, rest, code) => {
@@ -50,6 +51,14 @@ export default function toSolutionLines(
             const number = toSolutionLine(line);
             return number === null ? "driver code" : `${solutionFile}:${number}`;
         });
+}
+
+/** Something that is never closed is only noticed after the last line. The code before the solution has no errors. */
+function cleanBashError(text: string, start: RegExp, solutionFile: string, { offset, count }: SolutionPosition) : string {
+    const toLine = (line: string) => Math.min(Math.max(Number(line) - offset, 1), count);
+    return text
+        .replace(start, (_, line) => `${solutionFile}: line ${toLine(line)}`)
+        .replace(/( command on line )(\d+)$/gm, (_, before, line) => before + toLine(line));
 }
 
 const MAX_GO_FRAMES = 10;
