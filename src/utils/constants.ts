@@ -111,7 +111,7 @@ RUN cd /usr/local/mysql && sbin/mysqld --defaults-file=my.cnf --datadir=/usr/loc
 // One thread each, because a submission has one CPU
 const PANDAS_DOCKERFILE = `
 FROM ${PYTHON}
-RUN pip install --no-cache-dir pandas==3.1.2 numpy==2.6.0
+RUN pip install --no-cache-dir pandas==3.1.2 numpy==2.6.0 duckdb==2.0.1
 ENV OPENBLAS_NUM_THREADS=1
 `;
 
