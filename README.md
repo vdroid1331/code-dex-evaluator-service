@@ -22,7 +22,7 @@ Fill in `INTERNAL_API_KEY` in `.env` first, with the same value as in the proble
 |---|---|
 | `AC` | Every test case passed |
 | `WA` | Wrong output, according to the problem's checker |
-| `TLE` | A test ran longer than 2 s (4 s in Java, Python, JavaScript, TypeScript, PostgreSQL, MySQL, Pandas and Bash, 8 s in PyTorch). The container is killed |
+| `TLE` | A test ran longer than 2 s (4 s in Java, Kotlin, Python, JavaScript, TypeScript, PostgreSQL, MySQL, Pandas and Bash, 8 s in PyTorch). The container is killed |
 | `MLE` | The kernel killed a process at 256 MB, or the language reported running out of memory, even if it was then too slow to stop by itself. Too many threads in Java are an `RE`, although Java calls that out of memory, too |
 | `RE` | Non-zero exit code, or more than 1 MB of output |
 | `CE` | Compilation failed |
@@ -58,6 +58,7 @@ Solutions find the libraries that LeetCode has, without an import. The evaluator
 |---|---|
 | C | [uthash](https://troydhanson.github.io/uthash/) |
 | Java | `Pair`, also as `javafx.util.Pair` |
+| Kotlin | `java.util`, `kotlin.math` and the standard library. Other imports go to the top of a solution |
 | Python | `SortedList`, `SortedKeyList`, `SortedSet` and `SortedDict` of [sortedcontainers](https://grantjenks.com/docs/sortedcontainers/), and `ascii_lowercase` and the like. NumPy needs an `import` |
 | JavaScript, TypeScript | [Lodash](https://lodash.com) as `_`, and of [datastructures-js](https://github.com/datastructures-js) `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue`, `Queue`, `Deque`, `Stack`, `Heap`, `MinHeap`, `MaxHeap`, `LinkedList`, `DoublyLinkedList`, `BinarySearchTree` and `AvlTree`. They are only loaded when a program uses them |
 | Go | [gods](https://github.com/emirpasic/gods), in versions 1 and 2 |

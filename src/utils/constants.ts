@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { JAVA_PAIR, JAVAFX_PAIR, NODE_LIBRARIES, SITE_CUSTOMIZE } from "./libraryFiles";
+import { JAVA_PAIR, JAVAFX_PAIR, KOTLIN_WARMUP, NODE_LIBRARIES, SITE_CUSTOMIZE } from "./libraryFiles";
 
 export const CPP_IMAGE = "gcc:14";
 const PYTHON = "python:3.12-slim";
@@ -129,6 +129,26 @@ RUN apt-get update && apt-get install --yes --no-install-recommends gawk bc bsde
 ENV LANG=C.UTF-8
 `;
 
+// Only the parts of the compiler that a program needs. Compiling a small one leaves an archive behind, with
+// which it starts much faster
+const KOTLIN_BUILD = {
+    dockerfile: `
+FROM eclipse-temurin:21-jdk AS build
+LABEL codedex.temporary=true
+RUN cd /tmp && curl --fail --silent --show-error --location --retry 5 --retry-all-errors --speed-limit 20000 --speed-time 15 --output kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip \\
+ && echo "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27  kotlin.zip" | sha256sum --check && jar xf kotlin.zip && mkdir -p /out/lib && cd kotlinc/lib \\
+ && cp kotlin-compiler.jar kotlin-stdlib.jar kotlin-script-runtime.jar kotlin-reflect.jar kotlinx-coroutines-core-jvm.jar annotations-13.0.jar /out/lib/
+
+FROM eclipse-temurin:21-jdk
+COPY --from=build /out /usr/local/kotlin
+COPY Warmup.kt /tmp/
+ENV KOTLIN_COMPILER=${["kotlin-compiler", "kotlin-stdlib", "kotlin-script-runtime", "kotlin-reflect", "kotlinx-coroutines-core-jvm", "annotations-13.0"].map(name => `/usr/local/kotlin/lib/${name}.jar`).join(":")}
+RUN cd /tmp && java -Xlog:cds=off -Xlog:cds+dynamic=off -XX:ArchiveClassesAtExit=/usr/local/kotlin/compiler.jsa -cp "$KOTLIN_COMPILER" \\
+        org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -nowarn -kotlin-home /usr/local/kotlin -d out Warmup.kt && rm -r out Warmup.kt
+`,
+    files: { "Warmup.kt": KOTLIN_WARMUP }
+};
+
 type Build = { dockerfile: string, files?: Record<string, string> };
 
 /** Images that are built here. All others are pulled. */
@@ -150,9 +170,10 @@ export const POSTGRES_IMAGE = built("codedex-postgres", { dockerfile: POSTGRES_D
 export const MYSQL_IMAGE = built("codedex-mysql", { dockerfile: MYSQL_DOCKERFILE });
 export const PANDAS_IMAGE = built("codedex-pandas", { dockerfile: PANDAS_DOCKERFILE });
 export const BASH_IMAGE = built("codedex-bash", { dockerfile: BASH_DOCKERFILE });
+export const KOTLIN_IMAGE = built("codedex-kotlin", KOTLIN_BUILD);
 export const PYTORCH_IMAGE = built("codedex-pytorch", { dockerfile: PYTORCH_DOCKERFILE });
 
-export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE, BASH_IMAGE, PYTORCH_IMAGE];
+export const IMAGES = [CPP_IMAGE, C_IMAGE, JAVA_IMAGE, PYTHON_IMAGE, NODE_IMAGE, GO_IMAGE, POSTGRES_IMAGE, MYSQL_IMAGE, PANDAS_IMAGE, BASH_IMAGE, PYTORCH_IMAGE, KOTLIN_IMAGE];
 
 // Header size of each frame in a multiplexed docker stream: stream type and payload length
 export const DOCKER_STREAM_HEADER_SIZE = 8; // in bytes
