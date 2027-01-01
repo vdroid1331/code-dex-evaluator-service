@@ -57,3 +57,36 @@ public class Pair<K, V> implements java.io.Serializable {
 `;
 /** For those that import it. */
 export const JAVAFX_PAIR = `package javafx.util;\n\n${JAVA_PAIR}`;
+
+/** Uses a bit of everything, so that the compiler loads what most solutions need. */
+export const KOTLIN_WARMUP = `import java.util.*
+import kotlin.math.*
+
+sealed interface Shape { val name: String }
+data class Circle(override val name: String, val radius: Double) : Shape
+object Empty : Shape { override val name = "empty" }
+enum class State { IDLE, BUSY }
+
+class Box(private val limit: Int) {
+    private val items = ArrayDeque<Shape>()
+    private val counts = mutableMapOf<String, Int>()
+    private var state = State.IDLE
+
+    fun add(name: String): Int {
+        items.addLast(Circle(name, max(1.0, name.length / 2.0)))
+        while (items.size > limit) items.pollFirst()
+        counts[name] = counts.getOrDefault(name, 0) + 1
+        state = if (items.isEmpty()) State.IDLE else State.BUSY
+        return items.size
+    }
+
+    fun names(): List<String> = items.map { it.name }.filter { it.isNotEmpty() }.sortedBy { it.length }
+    fun isBusy() = when (state) { State.IDLE -> false; State.BUSY -> true }
+}
+
+fun main() {
+    val box = Box(3)
+    for (word in "one two three four".split(" ")) println(box.add(word))
+    println("\${box.names().joinToString(",")} \${box.isBusy()}")
+}
+`;
