@@ -61,7 +61,7 @@ Solutions find the libraries that LeetCode has, without an import. The evaluator
 | Python | `SortedList`, `SortedKeyList`, `SortedSet` and `SortedDict` of [sortedcontainers](https://grantjenks.com/docs/sortedcontainers/), and `ascii_lowercase` and the like. NumPy needs an `import` |
 | JavaScript, TypeScript | [Lodash](https://lodash.com) as `_`, and of [datastructures-js](https://github.com/datastructures-js) `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue`, `Queue`, `Deque`, `Stack`, `Heap`, `MinHeap`, `MaxHeap`, `LinkedList`, `DoublyLinkedList`, `BinarySearchTree` and `AvlTree`. They are only loaded when a program uses them |
 | Go | [gods](https://github.com/emirpasic/gods), in versions 1 and 2 |
-| Pandas | NumPy as `np` |
+| Pandas | NumPy as `np`. [DuckDB](https://duckdb.org) needs an `import`, and its queries find DataFrames by their names |
 | PyTorch | `torch`, `nn` and `F`, but no NumPy without an `import` |
 | Bash | GNU `awk`, `sed`, `grep` and coreutils, `bc`, `column`, `rev` and Perl |
 
