@@ -8,6 +8,7 @@
     "build": "npx tsc",
     "watch": "npx tsc -w",
     "test": "npx tsc && node --test \"dist/**/*.test.js\"",
+    "check:projects": "npx tsc && node dist/checkProjects.js",
     "start": "npx nodemon dist/index.js",
     "prestart": "npm run build",
     "dev": "npx concurrently --kill-others \"npm run watch\" \"npm start\"",

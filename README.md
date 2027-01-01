@@ -1,6 +1,6 @@
 # CodeDex evaluator service
 
-Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes. Jobs from `ValidationQueue` are reference solutions of problems, which are checked before a problem is published, or used to make expected outputs or whole tests. Code that makes the inputs of tests runs in a Python sandbox of its own, with 5 seconds and 512 MB, and one that fails doesn't stop the others. Their results go to the problem service.
+Takes jobs from `SubmissionQueue`, runs each submission in its own Docker container and adds the verdict to `EvaluationQueue`. Jobs from `RunQueue` are code that a user tries out: their output goes to the Redis pub/sub channel `run:result` and stays in the queue for 10 minutes. Jobs from `ValidationQueue` are reference solutions of problems, which are checked before a problem is published, or used to make expected outputs or whole tests. Code that makes the inputs of tests runs in a Python sandbox of its own, with 5 seconds and 512 MB, and one that fails doesn't stop the others. Their results go to the problem service. Jobs from `ProjectRunQueue` run a project with many files.
 
 [codedex-infra](https://github.com/vdroid1331/codedex-infra) explains how to run it with the other services.
 
@@ -49,6 +49,17 @@ Every 5 seconds it writes to Redis that it is there. The admin panel shows this,
 ## Sandbox
 
 No network, 1 CPU, 64 processes, no swap, no core dumps, no Linux capabilities, a non-root user, and a read-only file system except for 64 MB of memory at `/sandbox` (192 MB for MySQL). Code is copied in as a tar archive and never passes through a shell. Expected outputs never enter the container of a submission. Up to `WORKER_CONCURRENCY` submissions and as many runs are handled at the same time.
+
+## Projects
+
+A job in `ProjectRunQueue` only names a project, a milestone and a user. `ProjectRunJob.ts` gets the saved files and the tests from the problem service, so they never lie in Redis, and `containers/projectRunner.ts` runs them in the sandbox described above, with 128 MB for files, and 512 MB of memory and 10 seconds for each test.
+
+- One container does all tests of a milestone. Each test has a process of its own in a new copy of the folder, so none finds what another has left. If a container has to be killed, the next test gets a new one.
+- A small runner loads the test and writes what happened to stderr, behind a sign that separates it from what the program prints. A program that ends before that has failed. Like in any judge where tests and code share a process, somebody could write a false result there. All they get is a mark on their own project, and no coins.
+- Without a milestone, the command of the project runs, and its output is the result.
+- Node.js runs in the image of JavaScript, and Python in that of Pandas.
+
+The result stays in the queue for 10 minutes. What has passed goes to the problem service. `npm run check:projects` runs every solution, and the files that users start with, which have to fail somewhere in each milestone. It needs the problem service next to this folder, or its place in `PROBLEMS`. `npm run check:projects -- pipeline` only checks those with "pipeline" in their title, and `LOUD=1` shows why something failed.
 
 ## Libraries
 
