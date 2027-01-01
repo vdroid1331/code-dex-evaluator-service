@@ -1,5 +1,5 @@
 import bodyParser from "body-parser";
-import { RUN_QUEUE, SUBMISSION_QUEUE, VALIDATION_QUEUE } from "codedex-shared/contracts";
+import { PROJECT_RUN_QUEUE, RUN_QUEUE, SUBMISSION_QUEUE, VALIDATION_QUEUE } from "codedex-shared/contracts";
 import { errorHandler, healthHandler, requestLogger } from "codedex-shared/server";
 import express, { Express } from "express";
 
@@ -11,6 +11,7 @@ import ensureImage from "./containers/ensureImage";
 import apiRouter from "./routes";
 import { IMAGES } from "./utils/constants";
 import startHeartbeat from "./workers/heartbeat";
+import ProjectRunWorker from "./workers/ProjectRunWorker";
 import RunWorker from "./workers/RunWorker";
 import SampleWorker from "./workers/SampleWorker";
 import SubmissionWorker from "./workers/SubmissionWorker";
@@ -34,7 +35,7 @@ app.listen(serverConfig.PORT, () => {
   logger.info(`Listening on port ${serverConfig.PORT}`);
 
   SampleWorker('SampleQueue');
-  const workers = [SubmissionWorker(SUBMISSION_QUEUE), RunWorker(RUN_QUEUE), ValidationWorker(VALIDATION_QUEUE)];
+  const workers = [SubmissionWorker(SUBMISSION_QUEUE), RunWorker(RUN_QUEUE), ValidationWorker(VALIDATION_QUEUE), ProjectRunWorker(PROJECT_RUN_QUEUE)];
 
   let active = 0;
   for(const worker of workers) {
